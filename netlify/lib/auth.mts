@@ -14,10 +14,14 @@ const sha = (s: string) => createHash("sha256").update(s).digest();
 
 export const passwordConfigured = () => Boolean(Netlify.env.get("ADMIN_PASSWORD"));
 
+// Forgive the usual copy-paste slips in the Netlify UI: stray spaces or line
+// breaks around the value, or quotes typed around it.
+const tidy = (s: string) => s.trim().replace(/^(["'])(.*)\1$/s, "$2");
+
 export function checkPassword(given: string): boolean {
   const real = Netlify.env.get("ADMIN_PASSWORD");
   if (!real || typeof given !== "string") return false;
-  return timingSafeEqual(sha(given), sha(real));
+  return timingSafeEqual(sha(tidy(given)), sha(tidy(real)));
 }
 
 export function issueToken(): { token: string; expiresAt: string } {
