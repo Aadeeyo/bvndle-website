@@ -1,0 +1,77 @@
+/* 404. Rules in DIRECTION.md. One small toy: the zero is a Coin; flip it and it points you somewhere. */
+.e4 { display: grid; place-items: center; min-height: 100svh; padding: calc(var(--nav-h) + 40px) var(--gutter) 80px; background: var(--yellow-pale); overflow-x: clip; }
+.e4__in { display: grid; justify-items: center; gap: 22px; max-width: 900px; text-align: center; }
+.e4__num { display: flex; align-items: center; gap: clamp(6px, 1.5vw, 20px); font: 400 clamp(150px, 26vw, 340px)/.8 var(--serif); letter-spacing: -.06em; }
+.e4__d:first-child { transform: rotate(-6deg); } .e4__d:last-child { transform: rotate(5deg); }
+
+.e4-coin { position: relative; width: clamp(130px, 21vw, 280px); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; perspective: 900px; }
+.e4-coin__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.e4-coin__in { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(var(--turn, 0deg)); transition: transform 1.3s cubic-bezier(.2, .9, .25, 1.05); }
+.e4-coin__face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: var(--yellow); box-shadow: inset 0 0 0 clamp(8px, 1.4vw, 16px) var(--coin), var(--hard); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.e4-coin__back { transform: rotateY(180deg); background: var(--pink-card); box-shadow: inset 0 0 0 clamp(8px, 1.4vw, 16px) var(--pink), var(--hard); }
+.e4-coin__zero { font: 400 italic clamp(90px, 15vw, 200px)/1 var(--serif); color: var(--ink); transform: translateY(-4%); }
+.e4-coin__face i { font-size: clamp(64px, 10vw, 130px); color: var(--ink); transition: transform .4s var(--spring); }
+.e4-coin:hover .e4-coin__in { transform: rotateY(calc(var(--turn, 0deg) + 14deg)) rotateX(-8deg); transition-duration: .4s; }
+.e4-coin.is-flip .e4-coin__in, .e4-coin.is-flip:hover .e4-coin__in { transform: rotateY(var(--turn)); transition-duration: 1.3s; }
+.e4-coin:focus-visible { outline-offset: 8px; border-radius: 50%; }
+.e4-coin.is-land { animation: e4-land .4s var(--spring); }
+@keyframes e4-land { 40% { transform: translateY(8px) scale(.97); } }
+
+.e4__line { font: 400 clamp(30px, 3.6vw, 52px)/1 var(--serif); letter-spacing: -.03em; }
+.e4__line em { font-style: italic; font-weight: 300; color: var(--pink); }
+.e4__says { min-height: 1.5em; font-size: 15px; color: var(--ink-2); }
+.e4__says b { padding: 2px 8px; border-radius: 6px; background: #fff; color: var(--ink); }
+.e4__go { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 4px; }
+.e4__pick:not([hidden]) { animation: pop .45s var(--spring); }
+.e4__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 4px; margin-top: 8px; }
+.e4__links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 99px; font-weight: 500; font-size: 15px; text-decoration: none; color: var(--ink-2); transition: background .2s, color .2s; }
+.e4__links a:hover { background: #fff; color: var(--ink); }
+.e4__links a.is-picked { background: var(--ink); color: #fff; }
+@media (max-width: 699px) {
+  .e4 { min-height: 0; padding-top: calc(var(--nav-h) + 56px); }
+  .e4__num { font-size: clamp(110px, 32vw, 150px); }
+  .e4-coin { width: clamp(100px, 28vw, 130px); }
+  .e4-coin__zero { font-size: clamp(72px, 20vw, 96px); }
+  .e4__go { width: 100%; } .e4__go .btn { flex: 1 1 auto; }
+}
+.e4__pick[hidden] { display: none; }
+
+/* Paul, 24 Nov: fix the alignment on mobile; no footer, so the page fills the screen */
+.e4 { min-height: 100svh; }
+.e4__or { margin-top: 18px; font-size: 13px; letter-spacing: .04em; color: var(--ink-3); }
+.e4__links { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: 10px; margin-top: -6px; }
+.e4__links a { justify-content: center; gap: 8px; height: 48px; padding: 0 20px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 2px var(--ink); color: var(--ink); font-weight: 600; white-space: nowrap; }
+.e4__links a:hover { background: var(--yellow-pale); }
+.e4__links a.is-picked { background: var(--yellow); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink), 3px 3px 0 var(--ink); }
+.e4__links a.is-picked::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); box-shadow: inset 0 0 0 3px var(--pink); }
+@media (max-width: 699px) {
+  .e4 { min-height: calc(100svh - 1px); padding: calc(var(--nav-h) + 32px) var(--gutter) 40px; align-content: center; }
+  .e4__in { width: 100%; gap: 18px; }
+  .e4__says { font-size: 14px; }
+  .e4__links { grid-template-columns: 1fr 1fr; width: 100%; }
+  .e4__links a { padding: 0 10px; font-size: 14.5px; }
+}
+
+/* Paul, 24 Nov: the shortcuts are quiet text links, nothing emphasised */
+.e4__or { margin-top: 22px; font-size: 12.5px; color: var(--ink-3); }
+.e4__links { gap: 2px 18px; margin-top: -10px; }
+.e4__links a, .e4__links a.is-picked { height: 44px; padding: 0 4px; border-radius: 6px; background: none; box-shadow: none; color: var(--ink-3); font-weight: 400; font-size: 15px;
+  text-decoration: underline; text-decoration-color: rgba(51, 19, 90, .25); text-underline-offset: 4px; }
+.e4__links a:hover { background: none; color: var(--ink); text-decoration-color: currentColor; }
+.e4__links a.is-picked::before { content: none; }
+@media (max-width: 699px) { .e4__links { grid-template-columns: repeat(2, auto); justify-content: center; gap: 0 22px; } .e4__links a { font-size: 14.5px; } }
+@media (max-width: 699px) { .e4__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; } .e4__links a { font-size: 14px; padding: 0 2px; } }
+
+/* responsive pass, 24 Nov: landscape phones, keep the whole page on one short screen */
+@media (max-height: 500px) and (orientation: landscape) {
+  .e4 { padding: calc(var(--nav-h) + 6px) var(--gutter) 6px; }
+  .e4__in { gap: 8px; }
+  .e4__num { font-size: 92px; }
+  .e4-coin { width: 82px; }
+  .e4-coin__zero { font-size: 58px; }
+  .e4__line { font-size: 26px; }
+  .e4__says { font-size: 14px; }
+  .e4__go .btn { height: 48px; min-height: 44px; }
+  .e4__or { margin-top: 0; }
+  .e4__links { margin-top: -8px; }
+}

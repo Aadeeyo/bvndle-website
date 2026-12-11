@@ -1,0 +1,285 @@
+// Bvndle copy editor
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const TOKEN_KEY = "bvndle-copy-token";
+
+const state = {
+  token: sessionStorage.getItem(TOKEN_KEY),
+  manifest: null,
+  original: new Map(),   // key -> original text
+  where: new Map(),      // key -> group
+  published: { version: 0, updatedAt: "", values: {} },
+  draft: {},             // key -> text (edits that differ from the original)
+  group: "global",
+  query: "",
+};
+
+// ---------- api ----------
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: { "content-type": "application/json", authorization: `Bearer ${state.token}`, ...(opts.headers || {}) },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && path !== "/api/login") { signOut("Your session ended. Please sign in again."); throw new Error("signed out"); }
+  if (!res.ok) { const e = new Error(data.error || `Request failed (${res.status})`); e.status = res.status; e.data = data; throw e; }
+  return data;
+}
+
+// ---------- toast ----------
+let toastT;
+function toast(msg, bad = false) {
+  const t = $("#toast");
+  t.textContent = msg; t.classList.toggle("is-bad", bad); t.classList.add("is-on");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("is-on"), bad ? 6000 : 3000);
+}
+
+// ---------- auth ----------
+function showLogin(msg = "") {
+  $("#app").hidden = true; $("#login").hidden = false;
+  $("#login-err").textContent = msg; $("#pw").focus();
+}
+function signOut(msg) {
+  sessionStorage.removeItem(TOKEN_KEY); state.token = null; showLogin(msg);
+}
+$("#login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("#login-err").textContent = "";
+  const btn = e.submitter; btn.disabled = true;
+  try {
+    const { token } = await api("/api/login", { method: "POST", body: JSON.stringify({ password: $("#pw").value }) });
+    state.token = token; sessionStorage.setItem(TOKEN_KEY, token); $("#pw").value = "";
+    await start();
+  } catch (err) {
+    $("#login-err").textContent = err.status === 429 ? "Too many tries. Wait a minute and try again." : err.message;
+  } finally { btn.disabled = false; }
+});
+$("#btn-logout").addEventListener("click", () => {
+  if (dirtyCount() && !confirm("You have unpublished changes. Sign out and lose them?")) return;
+  signOut("");
+});
+
+// ---------- data ----------
+const current = (key) => (key in state.draft ? state.draft[key] : state.original.get(key));
+const liveValue = (key) => (key in state.published.values ? state.published.values[key] : state.original.get(key));
+const isLive = (key) => key in state.published.values;
+function dirtyKeys() {
+  const keys = new Set([...Object.keys(state.draft), ...Object.keys(state.published.values)]);
+  return [...keys].filter((k) => state.draft[k] !== state.published.values[k]);
+}
+const dirtyCount = () => dirtyKeys().length;
+
+function setValue(key, text) {
+  if (text === state.original.get(key)) delete state.draft[key];
+  else state.draft[key] = text;
+}
+
+async function start() {
+  $("#login").hidden = true; $("#app").hidden = false;
+  if (!state.manifest) {
+    state.manifest = await (await fetch("/admin/copy-manifest.json", { cache: "no-cache" })).json();
+    for (const g of state.manifest.groups) for (const it of g.items) { state.original.set(it.key, it.text); state.where.set(it.key, g); }
+  }
+  state.published = await api("/api/copy");
+  state.draft = { ...state.published.values };
+  const fromHash = decodeURIComponent(location.hash.slice(1));
+  if (state.manifest.groups.some((g) => g.id === fromHash)) state.group = fromHash;
+  renderAll();
+}
+
+// ---------- render ----------
+function renderAll() { renderBar(); renderGroups(); renderMain(); }
+
+function ago(iso) {
+  if (!iso) return "";
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+function renderBar() {
+  const n = dirtyCount();
+  const p = state.published;
+  const live = p.version ? `Live: version ${p.version}, published ${ago(p.updatedAt)} · ${Object.keys(p.values).length} edited` : "No edits published yet";
+  $("#status").innerHTML = esc(live) + (n ? ` · <b>${n} unpublished change${n > 1 ? "s" : ""}</b>` : "");
+  $("#btn-publish").disabled = !n;
+  $("#btn-discard").disabled = !n;
+  $("#btn-publish").textContent = n ? `Publish ${n}` : "Publish";
+}
+
+function groupCounts(g) {
+  let live = 0, dirty = 0;
+  for (const it of g.items) {
+    if (isLive(it.key)) live++;
+    if (state.draft[it.key] !== state.published.values[it.key]) dirty++;
+  }
+  return { live, dirty };
+}
+
+function renderGroups() {
+  const nav = $("#groups");
+  const shared = state.manifest.groups.filter((g) => g.id === "global" || g.id === "js/v4.js");
+  const pages = state.manifest.groups.filter((g) => !shared.includes(g));
+  const btn = (g) => {
+    const { live, dirty } = groupCounts(g);
+    return `<button class="gbtn" data-g="${esc(g.id)}" aria-current="${!state.query && g.id === state.group}">
+      <span>${esc(g.label)}</span>${dirty ? `<i class="dot" title="Unpublished changes">${dirty}</i>` : live ? `<small>${live} edited</small>` : ""}</button>`;
+  };
+  nav.innerHTML = `<p class="gsep">Every page</p>${shared.map(btn).join("")}<p class="gsep">Pages</p>${pages.map(btn).join("")}`;
+}
+$("#groups").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-g]"); if (!b) return;
+  state.group = b.dataset.g; state.query = ""; $("#search").value = "";
+  history.replaceState(null, "", "#" + encodeURIComponent(state.group));
+  renderGroups(); renderMain(); $("#main").scrollTop = 0; $("#main").focus({ preventScroll: true });
+});
+
+function itemHtml(it, showWhere) {
+  const key = it.key, val = current(key), orig = state.original.get(key);
+  const changed = state.draft[key] !== state.published.values[key];
+  const kind = it.kind === "attr" ? (it.attr === "content" ? it.context : `${it.attr}`) : it.kind === "js" ? "shown by script" : it.tag ? `<${it.tag}>` : "text";
+  const ctx = it.context && it.kind === "text" ? `<span class="ctx">in “${esc(it.context.length > 90 ? it.context.slice(0, 90) + "…" : it.context)}”</span>` : "";
+  const where = showWhere ? `<span class="tag tag--where">${esc(state.where.get(key).label)}</span>` : "";
+  return `<div class="item${changed ? " is-changed" : ""}${isLive(key) ? " is-live" : ""}" data-k="${esc(key)}">
+    <div class="item__meta">${where}<span class="tag">${esc(kind)}</span>${isLive(key) ? '<span class="tag tag--live">edited</span>' : ""}${changed ? '<span class="tag tag--new">unpublished</span>' : ""}${ctx}</div>
+    <textarea rows="1" spellcheck="true" aria-label="${esc(orig)}">${esc(val)}</textarea>
+    <div class="item__side">
+      ${val !== orig ? '<button type="button" data-act="original">Use original</button>' : ""}
+      ${changed ? '<button type="button" data-act="undo">Undo</button>' : ""}
+    </div>
+    ${val !== orig ? `<p class="item__orig">Original: ${esc(orig)}</p>` : ""}
+  </div>`;
+}
+
+function renderMain() {
+  const main = $("#main");
+  if (state.query) {
+    const q = state.query.toLowerCase();
+    const hits = [];
+    for (const g of state.manifest.groups) for (const it of g.items) {
+      if (current(it.key).toLowerCase().includes(q) || state.original.get(it.key).toLowerCase().includes(q)) hits.push(it);
+    }
+    main.innerHTML = `<div class="ghead"><h1>Search: “${esc(state.query)}”</h1><p>${hits.length} match${hits.length === 1 ? "" : "es"}${hits.length > 300 ? ", showing the first 300" : ""}.</p></div>` +
+      (hits.length ? hits.slice(0, 300).map((it) => itemHtml(it, true)).join("") : `<p class="empty">No copy matches.</p>`);
+  } else {
+    const g = state.manifest.groups.find((x) => x.id === state.group) || state.manifest.groups[0];
+    const intro = g.id === "global" ? "The navigation bar, mobile menu, footer and “Open Bvndle” dialog. They are the same on every page, so edit them once here."
+      : g.id === "js/v4.js" ? "Text written by the site's shared script: toasts, the hero reels, ticket stubs, Ada's answers and more."
+      : "Text on this page, top to bottom. Text in the navigation and footer is under “Shared: navigation, menu, footer”.";
+    let html = `<div class="ghead"><h1>${esc(g.label)}</h1><a href="${esc(g.url)}" target="_blank" rel="noopener">Open page ↗</a><p>${intro}</p></div>`;
+    let sec = null;
+    for (const it of g.items) {
+      if (it.section !== sec) { sec = it.section; html += `<h2 class="sec">${esc(sec || "Page")}</h2>`; }
+      html += itemHtml(it, false);
+    }
+    main.innerHTML = html;
+  }
+  main.querySelectorAll("textarea").forEach(autosize);
+}
+
+function autosize(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+
+function refreshItem(el) {
+  const it = state.manifest.groups.flatMap((g) => g.items).find((x) => x.key === el.dataset.k);
+  const tmp = document.createElement("div");
+  tmp.innerHTML = itemHtml(it, !!state.query);
+  const fresh = tmp.firstElementChild;
+  // keep the textarea (and its caret) while typing; replace everything else
+  const ta = el.querySelector("textarea");
+  fresh.querySelector("textarea").replaceWith(ta);
+  el.replaceWith(fresh);
+  return fresh;
+}
+
+$("#main").addEventListener("input", (e) => {
+  const ta = e.target.closest("textarea"); if (!ta) return;
+  const el = ta.closest(".item");
+  setValue(el.dataset.k, ta.value);
+  autosize(ta);
+  refreshItem(el); renderBar(); renderGroups();
+});
+$("#main").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const el = b.closest(".item"), key = el.dataset.k;
+  if (b.dataset.act === "original") delete state.draft[key];
+  if (b.dataset.act === "undo") { if (key in state.published.values) state.draft[key] = state.published.values[key]; else delete state.draft[key]; }
+  const ta = el.querySelector("textarea"); ta.value = current(key); autosize(ta);
+  refreshItem(el); renderBar(); renderGroups();
+});
+
+let searchT;
+$("#search").addEventListener("input", (e) => {
+  clearTimeout(searchT);
+  searchT = setTimeout(() => { state.query = e.target.value.trim(); renderGroups(); renderMain(); }, 150);
+});
+
+// ---------- publish ----------
+$("#btn-discard").addEventListener("click", () => {
+  if (!confirm(`Discard ${dirtyCount()} unpublished change(s)?`)) return;
+  state.draft = { ...state.published.values }; renderAll();
+});
+
+$("#btn-publish").addEventListener("click", () => {
+  const n = dirtyCount();
+  $("#pub-count").textContent = `${n} change${n > 1 ? "s" : ""}`;
+  $("#pub-note").value = "";
+  $("#publish").showModal();
+});
+$("#publish").addEventListener("close", async () => {
+  if ($("#publish").returnValue !== "ok") return;
+  const btn = $("#btn-publish"); btn.disabled = true; btn.textContent = "Publishing…";
+  try {
+    state.published = await api("/api/copy", {
+      method: "PUT",
+      body: JSON.stringify({ baseVersion: state.published.version, values: state.draft, note: $("#pub-note").value }),
+    });
+    state.draft = { ...state.published.values };
+    toast(`Published version ${state.published.version}. It's live within a few seconds.`);
+  } catch (err) {
+    if (err.status === 409) {
+      toast("Someone else published while you were editing. Your changes are kept: check them, then publish again.", true);
+      // keep the user's draft on top of the newer published version
+      const mine = state.draft, base = state.published.values;
+      state.published = err.data.current;
+      const merged = { ...state.published.values };
+      for (const k of new Set([...Object.keys(mine), ...Object.keys(base)])) if (mine[k] !== base[k]) { if (k in mine) merged[k] = mine[k]; else delete merged[k]; }
+      state.draft = merged;
+    } else if (err.message !== "signed out") toast(err.message, true);
+  }
+  renderAll();
+});
+
+// ---------- history ----------
+$("#btn-history").addEventListener("click", async () => {
+  const list = $("#hist-list");
+  list.innerHTML = "<li>Loading…</li>";
+  $("#history").showModal();
+  try {
+    const items = await api("/api/copy/history");
+    list.innerHTML = items.length ? items.map((h) => `<li><div><b>Version ${h.version}</b>${h.version === state.published.version ? " (live)" : ""}
+      <small>${esc(new Date(h.updatedAt).toLocaleString())} · ${h.count} edited${h.note ? " · " + esc(h.note) : ""}</small></div>
+      ${h.version === state.published.version ? "" : `<button class="btn btn--ghost" data-restore="${h.version}">Restore</button>`}</li>`).join("")
+      : "<li>Nothing published yet.</li>";
+  } catch (err) { list.innerHTML = `<li>${esc(err.message)}</li>`; }
+});
+$("#hist-list").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-restore]"); if (!b) return;
+  const v = Number(b.dataset.restore);
+  if (dirtyCount() && !confirm("Restoring replaces your unpublished changes. Continue?")) return;
+  if (!confirm(`Publish version ${v} again? The website will show that version's copy.`)) return;
+  b.disabled = true;
+  try {
+    state.published = await api("/api/copy/restore", { method: "POST", body: JSON.stringify({ version: v, baseVersion: state.published.version }) });
+    state.draft = { ...state.published.values };
+    $("#history").close(); renderAll();
+    toast(`Restored version ${v} as version ${state.published.version}.`);
+  } catch (err) { b.disabled = false; if (err.message !== "signed out") toast(err.status === 409 ? "Someone else just published. Close and reopen History, then try again." : err.message, true); }
+});
+
+window.addEventListener("beforeunload", (e) => { if (state.manifest && dirtyCount()) { e.preventDefault(); e.returnValue = ""; } });
+
+// ---------- boot ----------
+if (state.token) start().catch((err) => { if (err.message !== "signed out") showLogin(err.message); });
+else showLogin();

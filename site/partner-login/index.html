@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=08dcba39-5c1d-41e9-a103-6146a50ebc18
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Partner login | Bvndle</title>
+<meta name="description" content="Manage your offers, redemptions and business activity from the Bvndle partner dashboard.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="/css/v4.css?v=30">
+<link rel="stylesheet" href="/css/pages/partner-login.css?v=1796766967">
+</head>
+<body class="page page--partner-login">
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ================= NAV ================= -->
+<header class="nav" data-nav>
+  <a class="nav__logo" href="/" aria-label="Bvndle home"><img src="/assets/logos/bvndle.svg" alt="Bvndle" width="112" height="30"></a>
+  <nav class="nav__links" aria-label="Main">
+    <a href="/for-you/">For You</a><a href="/merchants/">Where to spend</a><div class="nav__dd" data-dd>
+      <button class="nav__ddb" type="button" aria-expanded="false" aria-controls="dd-gifts" data-dd-btn>Gifts<i class="ph ph-caret-down" aria-hidden="true"></i></button>
+      <div class="nav__ddp" id="dd-gifts" hidden data-dd-panel>
+        <a href="/corporate-gifts/" style="--c: var(--yellow)"><i class="ph-fill ph-briefcase" aria-hidden="true"></i><span><b>Corporate Gift Cards</b><small>Reward staff and customers</small></span></a>
+        <a href="/bvndle-card/" style="--c: var(--purple-card)"><i class="ph-fill ph-credit-card" aria-hidden="true"></i><span><b>Bvndle Card</b><small>Request a card, pay at merchants</small></span></a>
+        <a href="/gifts/" style="--c: var(--pink-card)"><i class="ph-fill ph-gift" aria-hidden="true"></i><span><b>Experience Gift Cards</b><small>Make their day</small></span></a>
+      </div>
+    </div><a href="/for-merchants/">For merchants</a><a href="/for-enterprises/">For enterprises</a>
+  </nav>
+  <div class="nav__end">
+    <output class="coins" data-coins aria-live="polite" title="Demo Coins you've collected by playing with this page">
+      <i class="ph-fill ph-coin"></i><b class="mono" data-coins-n>0</b><small>Demo Coins</small>
+    </output>
+    <button class="btn btn--pink" data-chooser-open>Open Bvndle</button>
+    <button class="burger" aria-label="Open menu" aria-expanded="false" data-burger><span></span><span></span></button>
+  </div>
+</header>
+<div class="toast" data-toast aria-hidden="true"></div>
+
+<div class="menu" data-menu hidden>
+  <a class="menu__t menu__t--a" href="/for-you/"><span>For You</span><small>Earn and spend Coins</small></a>
+  <a class="menu__t menu__t--b" href="/merchants/"><span>Where to spend</span><small>Merchants near you</small></a>
+  <a class="menu__t menu__t--c" href="/gifts/"><span>Gifts</span><small>Make someone's day</small></a>
+  <div class="menu__sub" aria-label="Gifts">
+    <a href="/corporate-gifts/">Corporate Gift Cards</a><a href="/bvndle-card/">Bvndle Card</a><a href="/gifts/">Experience Gift Cards</a>
+  </div>
+  <a class="menu__t menu__t--d" href="/for-merchants/"><span>For merchants</span><small>Turn Coins into sales</small></a>
+  <a class="menu__t menu__t--e" href="/for-enterprises/"><span>For enterprises</span><small>Reward what grows you</small></a>
+  <button class="btn btn--pink btn--block" data-chooser-open>Open Bvndle</button>
+</div>
+
+<main id="main">
+<!-- Authentication stays separate from merchant acquisition. TODO: hand off to the real partner dashboard sign-in (auth URL to confirm with engineering); this prototype form does not authenticate or send anything. -->
+
+<section class="pl-wrap" aria-labelledby="pl-h">
+  <!-- ================= LEFT: THE SHOPFRONT SHUTTER, A DASHBOARD BEHIND IT ================= -->
+  <div class="pl-poster" data-poster>
+    <p class="pl-poster__t">Your business, <em>one</em> dashboard.</p>
+    <p class="pl-poster__l">Offers, redemptions and settlement in one place.</p>
+
+    <div class="pl-dash" data-dash>
+      <div class="pl-dash__tabs" role="tablist" aria-label="Dashboard preview">
+        <button role="tab" id="pl-t0" aria-selected="true" aria-controls="pl-p0" data-dtab="0"><i class="ph ph-tag" aria-hidden="true"></i>Offers</button>
+        <button role="tab" id="pl-t1" aria-selected="false" aria-controls="pl-p1" tabindex="-1" data-dtab="1"><i class="ph ph-receipt" aria-hidden="true"></i>Redemptions</button>
+        <button role="tab" id="pl-t2" aria-selected="false" aria-controls="pl-p2" tabindex="-1" data-dtab="2"><i class="ph ph-bank" aria-hidden="true"></i>Settlement</button>
+      </div>
+      <span class="pl-dash__ex mono">Example</span>
+      <div class="pl-dash__panels">
+        <div class="pl-panel" role="tabpanel" id="pl-p0" aria-labelledby="pl-t0" data-dpanel>
+          <div class="pl-row"><span class="pl-row__ic" style="--c: var(--yellow)"><i class="ph ph-fork-knife" aria-hidden="true"></i></span><span><b>Weekday lunch offer</b><small>Coins accepted on top of card</small></span><span class="pl-pill pl-pill--on mono">Live</span></div>
+          <div class="pl-row"><span class="pl-row__ic" style="--c: var(--pink-card)"><i class="ph ph-gift" aria-hidden="true"></i></span><span><b>Weekend treat</b><small>Draft, ready to publish</small></span><span class="pl-pill mono">Draft</span></div>
+          <button class="pl-add" type="button" data-add><i class="ph ph-plus" aria-hidden="true"></i>New offer</button>
+        </div>
+        <div class="pl-panel" role="tabpanel" id="pl-p1" aria-labelledby="pl-t1" hidden data-dpanel>
+          <div class="pl-chip"><span class="pl-chip__ic"><i class="ph-fill ph-coin" aria-hidden="true"></i></span><span><small>Redeemed in store</small><b class="mono">400 Coins</b></span></div>
+          <div class="pl-row"><span class="pl-row__ic" style="--c: var(--green)"><i class="ph ph-storefront" aria-hidden="true"></i></span><span><b>In store</b><small>Scanned at the till</small></span><span class="pl-pill pl-pill--on mono">Done</span></div>
+        </div>
+        <div class="pl-panel" role="tabpanel" id="pl-p2" aria-labelledby="pl-t2" hidden data-dpanel>
+          <div class="pl-row"><span class="pl-row__ic" style="--c: var(--purple-card)"><i class="ph ph-file-text" aria-hidden="true"></i></span><span><b>Your merchant agreement</b><small>Settlement terms live here</small></span><i class="ph ph-arrow-up-right" aria-hidden="true"></i></div>
+          <div class="pl-bars" aria-hidden="true"><i style="--h: 40%"></i><i style="--h: 65%"></i><i style="--h: 52%"></i><i style="--h: 80%"></i><i style="--h: 70%"></i><i style="--h: 92%"></i></div>
+        </div>
+      </div>
+      <div class="pl-shutter" data-shutter>
+        <span class="pl-shutter__roll"><button class="pl-shutter__sign" type="button" data-peek><i class="ph ph-lock-simple" aria-hidden="true"></i>Closed. Peek inside</button></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= RIGHT: THE FORM ================= -->
+  <div class="pl-main">
+    <div class="pl-card">
+      <h1 id="pl-h" class="pl-h1">Welcome <em>back.</em></h1>
+      <p class="pl-sub">Log in to your dashboard.</p>
+
+      <!-- TODO: action="#" until the real partner auth URL is confirmed -->
+      <form class="pl-form" action="#" method="post" novalidate data-pl-form>
+        <div class="pl-field">
+          <label for="l-email">Work email</label>
+          <input id="l-email" name="email" type="email" required autocomplete="username" inputmode="email" aria-describedby="l-email-err">
+          <p class="pl-err" id="l-email-err" data-err-for="l-email"></p>
+        </div>
+        <div class="pl-field">
+          <label for="l-pass">Password</label>
+          <span class="pl-pass">
+            <input id="l-pass" name="password" type="password" required autocomplete="current-password" aria-describedby="l-pass-err l-caps">
+            <button class="pl-eye" type="button" aria-label="Show password" aria-pressed="false" data-eye><i class="ph ph-eye" aria-hidden="true"></i></button>
+          </span>
+          <p class="pl-caps mono" id="l-caps" aria-live="polite" data-caps></p>
+          <p class="pl-err" id="l-pass-err" data-err-for="l-pass"></p>
+        </div>
+        <div class="pl-row2">
+          <label class="pl-check"><input type="checkbox" name="remember"><span aria-hidden="true"><i class="ph ph-check"></i></span>Keep me signed in</label>
+          <a class="link" href="/help/#g-business">Forgot password?</a>
+        </div>
+        <button class="btn btn--dark btn--lg btn--block" type="submit">Log in <i class="ph ph-arrow-right"></i></button>
+      </form>
+
+      <div class="pl-ok" role="status" tabindex="-1" hidden data-ok>
+        <span class="pl-ok__ic" aria-hidden="true"><i class="ph ph-storefront"></i></span>
+        <h2>Prototype only.</h2>
+        <p>The live site opens your dashboard.</p>
+        <button class="btn btn--white" type="button" data-back>Back to log in</button>
+      </div>
+
+      <p class="pl-div"><span>New to Bvndle?</span></p>
+      <a class="btn btn--white btn--lg btn--block" href="/for-merchants/#join">Become a merchant</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot__top">
+      <div class="foot__brand"><a class="nav__logo" href="/" aria-label="Bvndle home"><img src="/assets/logos/bvndle.svg" alt="Bvndle" width="112" height="30"></a><p>One identity. One currency. A network of everyday value.</p></div>
+      <div><h4>Product</h4><ul><li><a href="/for-you/">How it works</a></li><li><a href="/for-you/#earn">Earn Coins</a></li><li><a href="/merchants/">Where to spend</a></li><li><a href="/merchants/#offers">Offers and experiences</a></li><li><a href="/gifts/">Gift cards</a></li></ul></div><div><h4>Business</h4><ul><li><a href="/for-merchants/">For merchants</a></li><li><a href="/for-enterprises/">For enterprises</a></li><li><a href="/developers/">Developers</a></li><li><a href="/partner-login/">Partner login</a></li></ul></div><div><h4>Company</h4><ul><li><a href="/about/">About</a></li><li><a href="/careers/">Careers</a></li><li><a href="/stories/">Stories</a></li><li><a href="/blog/">Blog</a></li><li><a href="/case-studies/">Case studies</a></li><li><a href="/contact/">Contact</a></li></ul></div><div><h4>Help</h4><ul><li><a href="/help/">Help centre</a></li><li><a href="/contact/?topic=support">Contact support</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="/cookies/">Cookies</a></li></ul></div>
+    </div>
+    <div class="foot__base">
+      <span>&copy; 2026 Bvndle. All rights reserved.</span>
+      <div class="socials">
+        <a href="https://www.instagram.com/trybvndle" aria-label="Instagram"><i class="ph ph-instagram-logo"></i></a>
+        <a href="https://x.com/trybvndle" aria-label="X"><i class="ph ph-x-logo"></i></a>
+        <a href="https://www.youtube.com/@Bvndleapp" aria-label="YouTube"><i class="ph ph-youtube-logo"></i></a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<dialog class="chooser" data-chooser aria-labelledby="ch-h">
+  <form method="dialog">
+    <button class="iconbtn chooser__x" value="x" aria-label="Close"><i class="ph ph-x"></i></button>
+    <h2 id="ch-h">Where would you like to continue?</h2>
+    <p>We'll take you straight there.</p>
+    <!-- TODO: verified channel links from product/engineering -->
+    <a class="opt" href="#"><span class="opt__i opt__i--a"><i class="ph ph-globe"></i></span><b>Continue on web</b><i class="ph ph-arrow-right"></i></a>
+    <a class="opt" href="#"><span class="opt__i opt__i--b"><img src="/assets/logos/apple.svg" alt=""></span><b>Get the iPhone app</b><i class="ph ph-arrow-right"></i></a>
+    <a class="opt" href="#"><span class="opt__i opt__i--c"><img src="/assets/logos/google-play.svg" alt=""></span><b>Get the Android app</b><i class="ph ph-arrow-right"></i></a>
+    <a class="opt" href="#"><span class="opt__i opt__i--d"><img src="/assets/logos/whatsapp.svg" alt=""></span><b>Chat with Ada on WhatsApp</b><i class="ph ph-arrow-right"></i></a>
+  </form>
+</dialog>
+
+<script src="/js/v4.js?v=29" defer></script>
+<script src="/js/pages/partner-login.js?v=1795475742" defer></script>
+</body>
+</html>

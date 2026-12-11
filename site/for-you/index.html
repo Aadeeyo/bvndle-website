@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=08dcba39-5c1d-41e9-a103-6146a50ebc18
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For You | Earn and Spend Bvndle Coins</title>
+<meta name="description" content="Earn Bvndle Coins from banks and brands, then spend them on food, data, airtime, bills and gifts. One Tag, one balance.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="/css/v4.css?v=30">
+<link rel="stylesheet" href="/css/pages/for-you.css?v=1796766967">
+</head>
+<body class="page page--for-you">
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ================= NAV ================= -->
+<header class="nav" data-nav>
+  <a class="nav__logo" href="/" aria-label="Bvndle home"><img src="/assets/logos/bvndle.svg" alt="Bvndle" width="112" height="30"></a>
+  <nav class="nav__links" aria-label="Main">
+    <a href="/for-you/">For You</a><a href="/merchants/">Where to spend</a><div class="nav__dd" data-dd>
+      <button class="nav__ddb" type="button" aria-expanded="false" aria-controls="dd-gifts" data-dd-btn>Gifts<i class="ph ph-caret-down" aria-hidden="true"></i></button>
+      <div class="nav__ddp" id="dd-gifts" hidden data-dd-panel>
+        <a href="/corporate-gifts/" style="--c: var(--yellow)"><i class="ph-fill ph-briefcase" aria-hidden="true"></i><span><b>Corporate Gift Cards</b><small>Reward staff and customers</small></span></a>
+        <a href="/bvndle-card/" style="--c: var(--purple-card)"><i class="ph-fill ph-credit-card" aria-hidden="true"></i><span><b>Bvndle Card</b><small>Request a card, pay at merchants</small></span></a>
+        <a href="/gifts/" style="--c: var(--pink-card)"><i class="ph-fill ph-gift" aria-hidden="true"></i><span><b>Experience Gift Cards</b><small>Make their day</small></span></a>
+      </div>
+    </div><a href="/for-merchants/">For merchants</a><a href="/for-enterprises/">For enterprises</a>
+  </nav>
+  <div class="nav__end">
+    <output class="coins" data-coins aria-live="polite" title="Demo Coins you've collected by playing with this page">
+      <i class="ph-fill ph-coin"></i><b class="mono" data-coins-n>0</b><small>Demo Coins</small>
+    </output>
+    <button class="btn btn--pink" data-chooser-open>Open Bvndle</button>
+    <button class="burger" aria-label="Open menu" aria-expanded="false" data-burger><span></span><span></span></button>
+  </div>
+</header>
+<div class="toast" data-toast aria-hidden="true"></div>
+
+<div class="menu" data-menu hidden>
+  <a class="menu__t menu__t--a" href="/for-you/"><span>For You</span><small>Earn and spend Coins</small></a>
+  <a class="menu__t menu__t--b" href="/merchants/"><span>Where to spend</span><small>Merchants near you</small></a>
+  <a class="menu__t menu__t--c" href="/gifts/"><span>Gifts</span><small>Make someone's day</small></a>
+  <div class="menu__sub" aria-label="Gifts">
+    <a href="/corporate-gifts/">Corporate Gift Cards</a><a href="/bvndle-card/">Bvndle Card</a><a href="/gifts/">Experience Gift Cards</a>
+  </div>
+  <a class="menu__t menu__t--d" href="/for-merchants/"><span>For merchants</span><small>Turn Coins into sales</small></a>
+  <a class="menu__t menu__t--e" href="/for-enterprises/"><span>For enterprises</span><small>Reward what grows you</small></a>
+  <button class="btn btn--pink btn--block" data-chooser-open>Open Bvndle</button>
+</div>
+
+<main id="main">
+<!-- ================= 1. HERO: CLAIM YOUR TAG ================= -->
+<section class="fy-hero" aria-labelledby="fy-h" data-tag>
+  <div class="fy-hero__copy">
+    <p class="kicker"><i class="ph-fill ph-sparkle"></i>For You</p>
+    <h1 id="fy-h" class="fy-h1">Do what you love. <em>Get more back.</em></h1>
+    <p class="fy-hero__lead">Earn Coins from banks and brands, then spend them on food, data and gifts.</p>
+    <!-- claim + open: one unit. Typing here writes on the card beside it. -->
+    <div class="fy-claim">
+      <label class="tag__label" for="tag-in">Claim your Tag</label>
+      <div class="fy-claim__bar">
+        <span class="tag__input"><b aria-hidden="true">@</b><input id="tag-in" data-tag-input maxlength="16" placeholder="yourname" autocomplete="off" spellcheck="false" aria-describedby="tag-note"></span>
+        <button class="btn btn--pink btn--lg" data-chooser-open>Open Bvndle <i class="ph ph-arrow-right"></i></button>
+      </div>
+      <p class="tag__note" id="tag-note">A preview. You set up your real Tag in the app.</p>
+    </div>
+    <a class="link fy-hero__alt" href="/merchants/">Where to spend <i class="ph ph-arrow-right"></i></a>
+  </div>
+
+  <div class="tag">
+    <span class="tag__coin tag__coin--a" aria-hidden="true"><i class="ph-fill ph-coin"></i></span>
+    <span class="tag__coin tag__coin--b" aria-hidden="true"><i class="ph-fill ph-coin"></i></span>
+    <span class="tag__star" aria-hidden="true"><i class="ph-fill ph-star-four"></i></span>
+    <div class="tag__stage" data-tag-stage>
+      <button class="tag__card" data-tag-card aria-pressed="false" aria-label="Your Bvndle Tag. Press to flip and see the balance.">
+        <span class="tag__face tag__front">
+          <span class="tag__row"><span class="mono">BVNDLE TAG</span><i class="ph-fill ph-coin"></i></span>
+          <span class="tag__handle">@<span data-tag-name>yourname</span></span>
+          <span class="tag__row tag__row--end"><span>One identity. One currency.</span><span class="tag__chip" aria-hidden="true"></span></span>
+        </span>
+        <span class="tag__face tag__back">
+          <span class="tag__row"><span class="mono">BALANCE</span><span class="tag__ex mono">Example</span></span>
+          <span class="tag__bal mono">1,450 <small>Coins</small></span>
+          <span class="tag__row tag__row--end"><span>From every brand. Spent in one place.</span><span class="tag__bars" aria-hidden="true"></span></span>
+        </span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 2. FOUR STEPS: A BOARD GAME TRACK ================= -->
+<section class="fy-steps" aria-labelledby="steps-h">
+  <div class="fy-head">
+    <h2 id="steps-h" class="h2">Four simple <em>steps.</em></h2>
+    <p>Earn, collect, spend, then come back for more.</p>
+  </div>
+  <div class="track" data-track>
+    <svg class="track__svg" aria-hidden="true"><path class="track__base" data-track-base/><path class="track__done" data-track-done/></svg>
+    <span class="track__token" data-track-token aria-hidden="true"><i class="ph-fill ph-coin"></i></span>
+    <ol class="track__steps">
+      <li class="sq sq--1" data-sq>
+        <span class="sq__n mono">01</span><i class="ph ph-identification-badge sq__ic" aria-hidden="true"></i>
+        <h3>Join and pick an offer.</h3>
+        <p>Get your Tag. Each offer shows exactly what qualifies.</p>
+      </li>
+      <li class="sq sq--2" data-sq>
+        <span class="sq__n mono">02</span><i class="ph ph-coins sq__ic" aria-hidden="true"></i>
+        <h3>Watch your Coins land.</h3>
+        <p>Your wallet tracks every Coin, from every brand.</p>
+      </li>
+      <li class="sq sq--3" data-sq>
+        <span class="sq__n mono">03</span><i class="ph ph-gift sq__ic" aria-hidden="true"></i>
+        <h3>Pick a reward and redeem.</h3>
+        <p>Spend on food, data, airtime or a gift.</p>
+      </li>
+      <li class="sq sq--4" data-sq>
+        <span class="sq__n mono">04</span><i class="ph ph-arrows-clockwise sq__ic" aria-hidden="true"></i>
+        <h3>New offers every week.</h3>
+        <p>Streaks and fresh missions keep the Coins coming.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ================= 3. THE TILL: PRESS A KEY, PRINT A RECEIPT ================= -->
+<section class="fy-till" aria-labelledby="till-h">
+  <div class="fy-head">
+    <h2 id="till-h" class="h2">Start with what you <em>already do.</em></h2>
+    <p>Everyday things you do anyway, now with Coins on top. Press a key.</p>
+  </div>
+  <div class="till">
+    <div class="till__keys" role="tablist" aria-label="Everyday actions" data-till-keys>
+      <button class="key" role="tab" aria-selected="true" data-key="0"><i class="ph ph-cell-signal-full"></i><span>Airtime and data</span></button>
+      <button class="key" role="tab" aria-selected="false" data-key="1" tabindex="-1"><i class="ph ph-lightning"></i><span>Bills</span></button>
+      <button class="key" role="tab" aria-selected="false" data-key="2" tabindex="-1"><i class="ph ph-bank"></i><span>Banking</span></button>
+      <button class="key" role="tab" aria-selected="false" data-key="3" tabindex="-1"><i class="ph ph-shopping-bag"></i><span>Shop and food</span></button>
+      <button class="key" role="tab" aria-selected="false" data-key="4" tabindex="-1"><i class="ph ph-target"></i><span>Challenges</span></button>
+      <button class="key" role="tab" aria-selected="false" data-key="5" tabindex="-1"><i class="ph ph-user-plus"></i><span>Invite</span></button>
+    </div>
+    <div class="printer">
+      <div class="printer__top"><span class="printer__led" aria-hidden="true"></span><span class="mono">BVNDLE · TILL 01</span><i class="ph ph-printer" aria-hidden="true"></i></div>
+      <div class="printer__slot" aria-hidden="true"></div>
+      <div class="printer__out">
+        <div class="receipt" role="tabpanel" aria-live="polite" data-receipt></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 4. WAYS TO EARN: A SPLIT-FLAP BOARD ================= -->
+<section class="fy-earn" id="earn" aria-labelledby="earn-h">
+  <div class="fy-head">
+    <h2 id="earn-h" class="h2">Ways to earn <em>right now.</em></h2>
+    <p>Offers from partner banks and brands. Pick one and start.</p>
+  </div>
+  <div class="board" data-board>
+    <div class="board__top">
+      <span class="board__title mono"><i class="ph-fill ph-circle"></i>NOW EARNING</span>
+      <span class="board__ex mono">Example offers</span>
+    </div>
+    <div class="board__filters" role="group" aria-label="Filter offers">
+      <button class="chip is-on" aria-pressed="true" data-filter="all">All</button>
+      <button class="chip" aria-pressed="false" data-filter="pay">Everyday payments</button>
+      <button class="chip" aria-pressed="false" data-filter="bank">Banking</button>
+      <button class="chip" aria-pressed="false" data-filter="play">Challenges</button>
+      <button class="chip" aria-pressed="false" data-filter="ref">Referrals</button>
+    </div>
+    <div class="board__head mono" aria-hidden="true"><span>Offer</span><span>Details</span><span>Coins</span></div>
+    <!-- TODO: live offers and their links come from the product feed -->
+    <ul class="board__rows" data-board-rows>
+      <li data-cat="bank"><button class="row" data-chooser-open><span class="row__t">Transfer ₦10,000 or more</span><span class="row__d">V Bank customers, verified. Ends 31 Dec.</span><span class="flap" data-flap="+250"></span><i class="ph ph-arrow-right row__go" aria-hidden="true"></i></button></li>
+      <li data-cat="pay"><button class="row" data-chooser-open><span class="row__t">Buy a data bundle</span><span class="row__d">Any network, 1GB and above. Ends 15 Dec.</span><span class="flap" data-flap="+40"></span><i class="ph ph-arrow-right row__go" aria-hidden="true"></i></button></li>
+      <li data-cat="pay"><button class="row" data-chooser-open><span class="row__t">Pay an electricity bill</span><span class="row__d">Supported discos. Ends 31 Dec.</span><span class="flap" data-flap="+30"></span><i class="ph ph-arrow-right row__go" aria-hidden="true"></i></button></li>
+      <li data-cat="play"><button class="row" data-chooser-open><span class="row__t">Keep a weekly streak</span><span class="row__d">Open Bvndle five days running.</span><span class="flap" data-flap="+100"></span><i class="ph ph-arrow-right row__go" aria-hidden="true"></i></button></li>
+      <li data-cat="play"><button class="row" data-chooser-open><span class="row__t">Enter the daily raffle</span><span class="row__d">One free entry a day.</span><span class="flap flap--word" data-flap="DRAW"></span><i class="ph ph-arrow-right row__go" aria-hidden="true"></i></button></li>
+      <li data-cat="ref"><button class="row" data-chooser-open><span class="row__t">Refer five friends</span><span class="row__d">They join and verify. Ends 31 Dec.</span><span class="flap" data-flap="+50"></span><small class="row__each">each</small><i class="ph ph-arrow-right row__go" aria-hidden="true"></i></button></li>
+    </ul>
+    <p class="board__count mono" aria-live="polite" data-board-count>6 offers</p>
+  </div>
+</section>
+
+<!-- ================= 5. SPEND: SLIDE YOUR BALANCE, SEE WHAT UNLOCKS ================= -->
+<section class="fy-spend" aria-labelledby="spend-h">
+  <div class="spend__side">
+    <h2 id="spend-h" class="h2">Don't just collect Coins. <em>Use them.</em></h2>
+    <p>Slide your balance and see what it gets you.</p>
+    <div class="meter">
+      <label class="meter__label mono" for="meter">Your Coins <span class="meter__ex">Example</span></label>
+      <output class="meter__n mono" for="meter" data-meter-n>600</output>
+      <input class="meter__range" id="meter" type="range" min="0" max="1200" step="50" value="600" data-meter>
+      <p class="meter__got" aria-live="polite" data-meter-got>You can get 4 of 8.</p>
+    </div>
+    <a class="link" href="/merchants/">See all offers <i class="ph ph-arrow-right"></i></a>
+  </div>
+  <div class="shelf" data-shelf>
+    <ul class="shelf__row">
+      <li class="item" data-cost="200"><img src="/assets/img/egusi.webp" alt="" loading="lazy"><b>Delivery offer</b><span class="item__d">Chowdeck, online</span><span class="item__tag mono">200 Coins</span><span class="item__need mono"></span></li>
+      <li class="item" data-cost="300"><img src="/assets/img/phone-teen.webp" alt="" loading="lazy"><b>1.5GB data bundle</b><span class="item__d">Any network</span><span class="item__tag mono">300 Coins</span><span class="item__need mono"></span></li>
+      <li class="item" data-cost="900"><img src="/assets/img/night-out.webp" alt="" loading="lazy"><b>Friday night ticket</b><span class="item__d">Victoria Island</span><span class="item__tag mono">900 Coins + ₦5,000</span><span class="item__need mono"></span></li>
+      <li class="item" data-cost="1000"><img src="/assets/img/gift.webp" alt="" loading="lazy"><b>₦10,000 gift card</b><span class="item__d">Online gift card</span><span class="item__tag mono">1,000 Coins</span><span class="item__need mono"></span></li>
+    </ul>
+    <div class="shelf__ledge" aria-hidden="true"></div>
+    <ul class="shelf__row">
+      <li class="item" data-cost="150"><img src="/assets/img/phone-point.webp" alt="" loading="lazy"><b>₦1,000 airtime</b><span class="item__d">Any network</span><span class="item__tag mono">150 Coins</span><span class="item__need mono"></span></li>
+      <li class="item" data-cost="500"><span class="item__ic" aria-hidden="true"><i class="ph-fill ph-lightning"></i></span><b>Electricity token</b><span class="item__d">Supported discos</span><span class="item__tag mono">500 Coins</span><span class="item__need mono"></span></li>
+      <li class="item" data-cost="300"><img src="/assets/img/shopping.webp" alt="" loading="lazy"><b>Weekly groceries</b><span class="item__d">Supermarket in Ikeja</span><span class="item__tag mono">300 Coins + ₦8,000</span><span class="item__need mono"></span></li>
+      <li class="item" data-cost="800"><img src="/assets/img/friends-couch.webp" alt="" loading="lazy"><b>Games night</b><span class="item__d">Games lounge in Yaba</span><span class="item__tag mono">800 Coins</span><span class="item__need mono"></span></li>
+    </ul>
+    <div class="shelf__ledge" aria-hidden="true"></div>
+  </div>
+</section>
+
+<!-- ================= 5b. AIRTIME, DATA & BILLS (client feedback, Dec 2026: moved here from the Gifts tab) ================= -->
+<section class="fy-pay" id="airtime-data-bills" aria-labelledby="pay-h">
+  <div class="fy-pay__head">
+    <p class="kicker"><i class="ph-fill ph-lightning"></i>Airtime, Data &amp; Bills Payment</p>
+    <h2 id="pay-h" class="h2">Turn a gift card into <em>airtime, data and bills.</em></h2>
+    <p>Got a Bvndle gift card? Use it to buy airtime, data plans and pay your bills, right from the app.</p>
+  </div>
+  <ul class="fy-pay__list">
+    <li style="--c: var(--yellow)"><i class="ph-fill ph-phone-call" aria-hidden="true"></i><b>Airtime</b><p>Top up any network for yourself or someone else.</p></li>
+    <li style="--c: var(--pink-card)"><i class="ph-fill ph-cell-signal-full" aria-hidden="true"></i><b>Data plans</b><p>Pick a bundle that fits, from daily to monthly.</p></li>
+    <li style="--c: var(--green)"><i class="ph-fill ph-receipt" aria-hidden="true"></i><b>Bills payment</b><p>Pay for electricity, TV and other everyday bills.</p></li>
+  </ul>
+  <div class="fy-pay__end">
+    <ol class="fy-pay__how mono" aria-label="How it works">
+      <li>Open the Bvndle app</li><li>Choose airtime, data or a bill</li><li>Pay with your gift card balance</li>
+    </ol>
+    <button class="btn btn--pink btn--lg" type="button" data-chooser-open>Pay with your gift card <i class="ph ph-arrow-right"></i></button>
+  </div>
+</section>
+
+<!-- ================= 6. QUESTIONS: A DECK OF CARDS ================= -->
+<section class="fy-deck" aria-labelledby="deck-h">
+  <div class="deck__side">
+    <h2 id="deck-h" class="h2">Questions, <em>answered.</em></h2>
+    <p>More? Visit the <a href="/help/">Help centre</a>.</p>
+    <ol class="deck__index" data-deck-index>
+      <li><button data-go="0">What is Bvndle?</button></li>
+      <li><button data-go="1">How do I earn Coins?</button></li>
+      <li><button data-go="2">Where can I spend Coins?</button></li>
+      <li><button data-go="3">Do I need the mobile app?</button></li>
+      <li><button data-go="4">When will Coins appear?</button></li>
+      <li><button data-go="5">What if my Coins don't appear?</button></li>
+      <li><button data-go="6">Can I pay partly with Coins?</button></li>
+      <li><button data-go="7">What happens if an offer expires?</button></li>
+    </ol>
+  </div>
+  <div class="deck" data-deck aria-roledescription="card deck">
+    <article class="qcard"><p class="qcard__n mono">01 / 08</p><h3>What is Bvndle?</h3><p>A network where brands reward you with Bvndle Coins. Spend them on offers and experiences.</p></article>
+    <article class="qcard"><p class="qcard__n mono">02 / 08</p><h3>How do I earn Coins?</h3><p>Join, pick a live offer and complete the action. Each offer shows what qualifies.</p></article>
+    <article class="qcard"><p class="qcard__n mono">03 / 08</p><h3>Where can I spend Coins?</h3><p>At merchants listed in Bvndle. Rules vary by offer.</p></article>
+    <article class="qcard"><p class="qcard__n mono">04 / 08</p><h3>Do I need the mobile app?</h3><p>No. Use web, iOS, Android or Ada on WhatsApp.</p></article>
+    <article class="qcard"><p class="qcard__n mono">05 / 08</p><h3>When will Coins appear?</h3><p>Once the partner confirms. Each offer states its timing.</p></article>
+    <article class="qcard"><p class="qcard__n mono">06 / 08</p><h3>What if my Coins don't appear?</h3><p>Check the offer's timing. If it has passed, contact support in the app.</p></article>
+    <article class="qcard"><p class="qcard__n mono">07 / 08</p><h3>Can I pay partly with Coins?</h3><p>Yes, if the offer allows. It shows what you pay on top.</p></article>
+    <article class="qcard"><p class="qcard__n mono">08 / 08</p><h3>What happens if an offer expires?</h3><p>It can't be redeemed. Unspent Coins stay in your wallet.</p></article>
+    <div class="deck__nav">
+      <button class="iconbtn" data-deck-prev aria-label="Previous question"><i class="ph ph-arrow-left"></i></button>
+      <span class="deck__hint mono"><i class="ph ph-hand-swipe-left"></i>Swipe or use the arrows</span>
+      <button class="iconbtn" data-deck-next aria-label="Next question"><i class="ph ph-arrow-right"></i></button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 7. START: FOUR DOORS ================= -->
+<section class="fy-doors" aria-labelledby="doors-h">
+  <div class="fy-head fy-head--center">
+    <h2 id="doors-h" class="h2">Start earning <em>today.</em></h2>
+    <p>Get your Tag and find your first offer. Pick a door.</p>
+  </div>
+  <!-- TODO: verified channel links from product/engineering -->
+  <div class="doors">
+    <a class="door door--a" href="#"><span class="door__in"><i class="ph ph-globe"></i><b>Continue on web</b><span>No download needed <i class="ph ph-arrow-right"></i></span></span><span class="door__leaf"><span class="door__k mono">01</span><span class="door__t">Web</span><span class="door__knob" aria-hidden="true"></span></span></a>
+    <a class="door door--b" href="#"><span class="door__in"><img src="/assets/logos/apple.svg" alt=""><b>Download on the App Store</b><span>For iPhone <i class="ph ph-arrow-right"></i></span></span><span class="door__leaf"><span class="door__k mono">02</span><span class="door__t">iPhone</span><span class="door__knob" aria-hidden="true"></span></span></a>
+    <a class="door door--c" href="#"><span class="door__in"><img src="/assets/logos/google-play.svg" alt=""><b>Get it on Google Play</b><span>For Android <i class="ph ph-arrow-right"></i></span></span><span class="door__leaf"><span class="door__k mono">03</span><span class="door__t">Android</span><span class="door__knob" aria-hidden="true"></span></span></a>
+    <a class="door door--d" href="#"><span class="door__in"><img src="/assets/logos/whatsapp.svg" alt=""><b>Chat with Ada on WhatsApp</b><span>Ask anything <i class="ph ph-arrow-right"></i></span></span><span class="door__leaf"><span class="door__k mono">04</span><span class="door__t">WhatsApp</span><span class="door__knob" aria-hidden="true"></span></span></a>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot__top">
+      <div class="foot__brand"><a class="nav__logo" href="/" aria-label="Bvndle home"><img src="/assets/logos/bvndle.svg" alt="Bvndle" width="112" height="30"></a><p>One identity. One currency. A network of everyday value.</p></div>
+      <div><h4>Product</h4><ul><li><a href="/for-you/">How it works</a></li><li><a href="/for-you/#earn">Earn Coins</a></li><li><a href="/merchants/">Where to spend</a></li><li><a href="/merchants/#offers">Offers and experiences</a></li><li><a href="/gifts/">Gift cards</a></li></ul></div><div><h4>Business</h4><ul><li><a href="/for-merchants/">For merchants</a></li><li><a href="/for-enterprises/">For enterprises</a></li><li><a href="/developers/">Developers</a></li><li><a href="/partner-login/">Partner login</a></li></ul></div><div><h4>Company</h4><ul><li><a href="/about/">About</a></li><li><a href="/careers/">Careers</a></li><li><a href="/stories/">Stories</a></li><li><a href="/blog/">Blog</a></li><li><a href="/case-studies/">Case studies</a></li><li><a href="/contact/">Contact</a></li></ul></div><div><h4>Help</h4><ul><li><a href="/help/">Help centre</a></li><li><a href="/contact/?topic=support">Contact support</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="/cookies/">Cookies</a></li></ul></div>
+    </div>
+    <div class="foot__base">
+      <span>&copy; 2026 Bvndle. All rights reserved.</span>
+      <div class="socials">
+        <a href="https://www.instagram.com/trybvndle" aria-label="Instagram"><i class="ph ph-instagram-logo"></i></a>
+        <a href="https://x.com/trybvndle" aria-label="X"><i class="ph ph-x-logo"></i></a>
+        <a href="https://www.youtube.com/@Bvndleapp" aria-label="YouTube"><i class="ph ph-youtube-logo"></i></a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<dialog class="chooser" data-chooser aria-labelledby="ch-h">
+  <form method="dialog">
+    <button class="iconbtn chooser__x" value="x" aria-label="Close"><i class="ph ph-x"></i></button>
+    <h2 id="ch-h">Where would you like to continue?</h2>
+    <p>We'll take you straight there.</p>
+    <!-- TODO: verified channel links from product/engineering -->
+    <a class="opt" href="#"><span class="opt__i opt__i--a"><i class="ph ph-globe"></i></span><b>Continue on web</b><i class="ph ph-arrow-right"></i></a>
+    <a class="opt" href="#"><span class="opt__i opt__i--b"><img src="/assets/logos/apple.svg" alt=""></span><b>Get the iPhone app</b><i class="ph ph-arrow-right"></i></a>
+    <a class="opt" href="#"><span class="opt__i opt__i--c"><img src="/assets/logos/google-play.svg" alt=""></span><b>Get the Android app</b><i class="ph ph-arrow-right"></i></a>
+    <a class="opt" href="#"><span class="opt__i opt__i--d"><img src="/assets/logos/whatsapp.svg" alt=""></span><b>Chat with Ada on WhatsApp</b><i class="ph ph-arrow-right"></i></a>
+  </form>
+</dialog>
+
+<script src="/js/v4.js?v=29" defer></script>
+<script src="/js/pages/for-you.js?v=1795472632" defer></script>
+</body>
+</html>

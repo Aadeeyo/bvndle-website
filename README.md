@@ -1,0 +1,74 @@
+# Bvndle website + copy editor
+
+A faithful copy of the Bvndle marketing site, hosted on Netlify, with a backend
+that lets you change **any text on the site** from a browser, without touching code
+or redeploying.
+
+- Website: every page, style, script and image, byte-for-byte as the original.
+- Copy editor: `https://<your-site>/admin/`, password protected.
+
+## How it works
+
+```
+site/                      the website, exactly as deployed (edit HTML/CSS/JS here)
+admin/                     the copy editor app (served at /admin/)
+scripts/extract.mjs        finds every piece of copy in the HTML and JS
+scripts/build.mjs          build: copies site/ + admin/ to dist/, indexes the copy
+netlify/edge-functions/copy.ts   swaps edited copy into pages as they are served
+netlify/functions/admin-login.mts  POST /api/login
+netlify/functions/copy-api.mts     GET/PUT /api/copy, history, restore
+netlify/lib/apply-copy.js  the splice logic (shared by the edge function and tests)
+tests/apply.test.mjs       replaces all copy with hostile text and checks validity
+```
+
+1. At build time, every piece of copy gets a stable key: page text, headings,
+   buttons, the page title and meta description, alt text, placeholders and
+   aria labels, plus user-facing strings inside the JS (receipts, toasts, FAQ
+   answers, ticker words…). The navigation, mobile menu, footer and the
+   "Open Bvndle" dialog are identical on every page, so they are edited once.
+2. Editors change text in `/admin/` and press **Publish**. Edits are stored in
+   Netlify Blobs (store `site-copy`) along with a history of every version.
+3. The `copy` edge function serves each page untouched unless it has edits; if
+   it does, it splices the new text into the exact spot recorded at build time
+   (HTML-escaped / JS-escaped as needed). Changes are live within ~5 seconds.
+4. Safety: if a file changed since the index was built, stale edits are skipped
+   rather than misplaced; if the edge function ever errors, Netlify serves the
+   original page. Add `?original` to any URL to see the page without edits.
+
+Keys come from the original text, so editing the HTML in `site/` later is safe:
+edits keep applying to text that still exists. If you change a piece of text in
+the code itself, its old edit stops applying (it shows as the new original in the editor).
+
+## Setup on Netlify
+
+1. Set the environment variable **`ADMIN_PASSWORD`** (scope: Functions) in
+   *Project configuration → Environment variables*. Optionally set
+   `SESSION_SECRET` to a long random string. Then redeploy.
+2. Open `/admin/`, sign in, edit, publish.
+
+Build command `npm run build`, publish directory `dist` (already in `netlify.toml`).
+
+## Local development
+
+```bash
+npm install
+```
+
+```bash
+npm run build
+```
+
+```bash
+node tests/apply.test.mjs
+```
+
+```bash
+ADMIN_PASSWORD=dev netlify dev
+```
+
+## Notes
+
+- External assets still load from their CDNs as on the original site: Google
+  Fonts and Phosphor icons (unpkg.com), the YouTube playlist and Zoho survey embeds.
+- Links marked `TODO` in the original HTML (app store / web app links `href="#"`)
+  were copied as-is. Link URLs aren't copy; change them in `site/`.

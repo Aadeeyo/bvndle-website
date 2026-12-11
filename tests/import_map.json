@@ -1,0 +1,1 @@
+{ "imports": { "@netlify/blobs": "./mock-blobs.js", "@netlify/edge-functions": "./mock-blobs.js" } }

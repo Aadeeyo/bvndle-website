@@ -1,0 +1,30 @@
+/* Blog posts (8 Dec 2026): one template for every guide under /blog/<slug>/ */
+.post { padding: calc(var(--nav-h) + clamp(32px, 5vw, 72px)) var(--gutter) clamp(72px, 9vw, 120px); background: #fff; }
+.post__hero { display: grid; gap: 18px; justify-items: start; max-width: 860px; margin: 0 auto; }
+.post__back { font-size: 15px; color: var(--purple); }
+.post__h { font: 400 clamp(44px, 5vw, 76px)/.92 var(--serif); letter-spacing: -.045em; color: var(--ink); }
+.post__h em { font-style: italic; font-weight: 300; color: var(--pink); }
+.post__lead { max-width: 40ch; font-size: clamp(18px, 1.6vw, 22px); color: var(--ink-2); }
+.post__meta { font-size: 13px; color: var(--ink-3); }
+.post__cover { max-width: 1080px; margin: clamp(32px, 4vw, 56px) auto; border-radius: 28px; overflow: hidden; box-shadow: inset 0 0 0 2px var(--ink), var(--hard); background: var(--purple-pale); }
+.post__cover img { display: block; width: 100%; height: auto; aspect-ratio: 1400 / 700; object-fit: cover; }
+.prose { max-width: 700px; margin: 0 auto; font-size: clamp(17px, 1.25vw, 19px); line-height: 1.65; color: var(--ink-2); }
+.prose > * + * { margin-top: 1em; }
+.prose h2 { margin-top: 2em; font: 400 clamp(28px, 2.6vw, 38px)/1.1 var(--serif); letter-spacing: -.025em; color: var(--ink); }
+.prose strong { color: var(--ink); font-weight: 600; }
+.prose a { color: var(--purple); font-weight: 600; text-underline-offset: 3px; }
+.prose ul, .prose ol { padding-left: 1.3em; }
+.prose li + li { margin-top: .5em; }
+.prose li::marker { color: var(--pink); font-weight: 700; }
+.prose .callout { margin-top: 1.6em; padding: 20px 22px; border-radius: 18px; background: var(--yellow); box-shadow: inset 0 0 0 2px var(--ink); color: var(--ink); }
+.post-faq { display: grid; gap: 10px; }
+.post-faq details { padding: 16px 18px; border-radius: 16px; background: var(--purple-pale); }
+.post-faq summary { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; color: var(--ink); cursor: pointer; list-style: none; }
+.post-faq summary::-webkit-details-marker { display: none; }
+.post-faq summary i { transition: transform .25s; }
+.post-faq details[open] summary i { transform: rotate(45deg); }
+.post-faq p { margin-top: 10px; }
+.post__next { display: grid; gap: 14px; justify-items: start; max-width: 860px; margin: clamp(56px, 7vw, 96px) auto 0; padding: clamp(28px, 4vw, 48px); border-radius: 28px; background: var(--purple); color: #fff; box-shadow: var(--hard); }
+.post__next .h2 { font-size: clamp(32px, 4vw, 56px); color: #fff; }
+.post__next p { max-width: 44ch; font-size: 18px; opacity: .9; }
+@media (max-width: 699px) { .post__cover { border-radius: 20px; } .post__next { border-radius: 22px; } }

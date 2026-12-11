@@ -1,0 +1,27 @@
+/* Corporate Gift Cards. The group-gifting section reuses the Gifts page styles. */
+@import url("/css/pages/gifts.css");
+
+.cg-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: center; padding: calc(var(--nav-h) + clamp(40px, 6vw, 80px)) max(var(--gutter), calc((100vw - 1240px) / 2)) clamp(64px, 8vw, 110px); background: var(--yellow-pale); }
+.cg-hero__copy { display: grid; gap: 22px; justify-items: start; }
+.cg-h1 { font: 400 clamp(52px, 7.2vw, 112px)/.92 var(--serif); letter-spacing: -.045em; }
+.cg-h1 em { font-style: italic; font-weight: 300; color: var(--pink); }
+.cg-lead { max-width: 36ch; font-size: clamp(18px, 1.5vw, 21px); color: var(--ink-2); }
+.cg-ctas { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; }
+.cg-hero__fig { margin: 0; border-radius: 28px; overflow: hidden; box-shadow: var(--hard); transform: rotate(1.5deg); }
+.cg-hero__fig img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.cg-feats { max-width: 1240px; margin: 0 auto; padding: clamp(72px, 9vw, 120px) var(--gutter) 0; box-sizing: content-box; }
+.cg-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2vw, 24px); margin: clamp(28px, 4vw, 48px) 0 0; padding: 0; list-style: none; }
+.cg-list li { display: grid; gap: 10px; align-content: start; padding: clamp(20px, 2.4vw, 30px); border-radius: var(--r-lg); background: var(--c); box-shadow: var(--hard); }
+.cg-list i { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #fff; font-size: 26px; }
+.cg-list b { margin-top: 6px; font: 400 clamp(24px, 2.2vw, 30px)/1.05 var(--serif); letter-spacing: -.02em; }
+.cg-list p { font-size: 16.5px; }
+.page--corporate-gifts .gf-corp { padding-top: clamp(72px, 9vw, 120px); }
+@media (max-width: 1023px) {
+  .cg-hero { grid-template-columns: minmax(0, 1fr); }
+  .cg-list { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 699px) {
+  .cg-h1 { font-size: clamp(44px, 12vw, 56px); }
+  .cg-ctas { width: 100%; } .cg-ctas .btn { flex: 1 1 auto; }
+  .cg-hero__fig { transform: none; }
+}

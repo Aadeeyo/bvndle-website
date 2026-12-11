@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bvndle copy editor</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+
+<!-- sign in -->
+<main class="login" id="login" hidden>
+  <form class="login__card" id="login-form">
+    <img src="/assets/logos/bvndle.svg" alt="Bvndle" width="112" height="30">
+    <h1>Copy editor</h1>
+    <p>Change any text on the website. Edits go live as soon as you publish.</p>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <p class="login__err" id="login-err" role="alert"></p>
+    <button class="btn btn--pink" type="submit">Sign in</button>
+  </form>
+</main>
+
+<!-- editor -->
+<div class="app" id="app" hidden>
+  <header class="bar">
+    <img src="/assets/logos/bvndle.svg" alt="Bvndle" width="92" height="25">
+    <span class="bar__title">Copy editor</span>
+    <span class="bar__status" id="status"></span>
+    <span class="bar__grow"></span>
+    <button class="btn btn--ghost" id="btn-history" type="button">History</button>
+    <button class="btn btn--ghost" id="btn-discard" type="button" disabled>Discard changes</button>
+    <button class="btn btn--pink" id="btn-publish" type="button" disabled>Publish</button>
+    <button class="btn btn--ghost" id="btn-logout" type="button">Sign out</button>
+  </header>
+
+  <aside class="side">
+    <label class="search">
+      <span class="sr">Search all copy</span>
+      <input id="search" type="search" placeholder="Search all copy…" autocomplete="off">
+    </label>
+    <nav id="groups" aria-label="Pages"></nav>
+  </aside>
+
+  <main class="main" id="main" tabindex="-1"></main>
+</div>
+
+<!-- history -->
+<dialog class="sheet" id="history">
+  <form method="dialog" class="sheet__head">
+    <h2>History</h2>
+    <button class="btn btn--ghost btn--icon" value="close" aria-label="Close">✕</button>
+  </form>
+  <p class="sheet__note">Every publish is saved. Restoring publishes that version again as a new version.</p>
+  <ol class="hist" id="hist-list"></ol>
+</dialog>
+
+<!-- publish -->
+<dialog class="sheet sheet--sm" id="publish">
+  <form method="dialog" id="publish-form">
+    <h2>Publish <span id="pub-count"></span></h2>
+    <p class="sheet__note">The changes go live on the website within a few seconds.</p>
+    <label for="pub-note">Note (optional)</label>
+    <input id="pub-note" maxlength="200" placeholder="e.g. December offers">
+    <div class="sheet__actions">
+      <button class="btn btn--ghost" value="cancel" type="submit" formnovalidate>Cancel</button>
+      <button class="btn btn--pink" value="ok" type="submit">Publish now</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/admin/admin.js" type="module"></script>
+</body>
+</html>
