@@ -2,6 +2,7 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const TOKEN_KEY = "bvndle-copy-token";
+const NAME_KEY = "bvndle-copy-name";
 
 const state = {
   token: sessionStorage.getItem(TOKEN_KEY),
@@ -11,6 +12,7 @@ const state = {
   published: { version: 0, updatedAt: "", values: {} },
   draft: {},             // key -> text (edits that differ from the original)
   group: "global",
+  lastChange: new Map(), // key -> { at, by, version } latest published change
   query: "",
 };
 
@@ -37,7 +39,9 @@ function toast(msg, bad = false) {
 // ---------- auth ----------
 function showLogin(msg = "") {
   $("#app").hidden = true; $("#login").hidden = false;
-  $("#login-err").textContent = msg; $("#pw").focus();
+  $("#login-err").textContent = msg;
+  $("#who").value = localStorage.getItem(NAME_KEY) || "";
+  ($("#who").value ? $("#pw") : $("#who")).focus();
 }
 function signOut(msg) {
   sessionStorage.removeItem(TOKEN_KEY); state.token = null; showLogin(msg);
@@ -47,8 +51,9 @@ $("#login-form").addEventListener("submit", async (e) => {
   $("#login-err").textContent = "";
   const btn = e.submitter; btn.disabled = true;
   try {
-    const { token } = await api("/api/login", { method: "POST", body: JSON.stringify({ password: $("#pw").value }) });
-    state.token = token; sessionStorage.setItem(TOKEN_KEY, token); $("#pw").value = "";
+    const name = $("#who").value.trim();
+    const { token } = await api("/api/login", { method: "POST", body: JSON.stringify({ password: $("#pw").value, name }) });
+    state.token = token; sessionStorage.setItem(TOKEN_KEY, token); localStorage.setItem(NAME_KEY, name); $("#pw").value = "";
     await start();
   } catch (err) {
     $("#login-err").textContent = err.status === 429 ? "Too many tries. Wait a minute and try again." : err.message;
@@ -85,6 +90,7 @@ async function start() {
   const fromHash = decodeURIComponent(location.hash.slice(1));
   if (state.manifest.groups.some((g) => g.id === fromHash)) state.group = fromHash;
   renderAll();
+  loadChanges().then(renderMain).catch(() => {});
 }
 
 // ---------- render ----------
@@ -142,8 +148,10 @@ function itemHtml(it, showWhere) {
   const kind = it.kind === "attr" ? (it.attr === "content" ? it.context : `${it.attr}`) : it.kind === "js" ? "shown by script" : it.tag ? `<${it.tag}>` : "text";
   const ctx = it.context && it.kind === "text" ? `<span class="ctx">in “${esc(it.context.length > 90 ? it.context.slice(0, 90) + "…" : it.context)}”</span>` : "";
   const where = showWhere ? `<span class="tag tag--where">${esc(state.where.get(key).label)}</span>` : "";
+  const lc = state.lastChange.get(key);
+  const last = lc ? `<button type="button" class="last" data-act="log" title="${esc(new Date(lc.at).toLocaleString())}">Changed ${esc(ago(lc.at))}${lc.by ? " by " + esc(lc.by) : ""}</button>` : "";
   return `<div class="item${changed ? " is-changed" : ""}${isLive(key) ? " is-live" : ""}" data-k="${esc(key)}">
-    <div class="item__meta">${where}<span class="tag">${esc(kind)}</span>${isLive(key) ? '<span class="tag tag--live">edited</span>' : ""}${changed ? '<span class="tag tag--new">unpublished</span>' : ""}${ctx}</div>
+    <div class="item__meta">${where}<span class="tag">${esc(kind)}</span>${isLive(key) ? '<span class="tag tag--live">edited</span>' : ""}${changed ? '<span class="tag tag--new">unpublished</span>' : ""}${ctx}${last}</div>
     <textarea rows="1" spellcheck="true" aria-label="${esc(orig)}">${esc(val)}</textarea>
     <div class="item__side">
       ${val !== orig ? '<button type="button" data-act="original">Use original</button>' : ""}
@@ -203,6 +211,7 @@ $("#main").addEventListener("input", (e) => {
 $("#main").addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const el = b.closest(".item"), key = el.dataset.k;
+  if (b.dataset.act === "log") { openChanges(state.original.get(key)); return; }
   if (b.dataset.act === "original") delete state.draft[key];
   if (b.dataset.act === "undo") { if (key in state.published.values) state.draft[key] = state.published.values[key]; else delete state.draft[key]; }
   const ta = el.querySelector("textarea"); ta.value = current(key); autosize(ta);
@@ -237,6 +246,7 @@ $("#publish").addEventListener("close", async () => {
     });
     state.draft = { ...state.published.values };
     toast(`Published version ${state.published.version}. It's live within a few seconds.`);
+    loadChanges().then(renderMain).catch(() => {});
   } catch (err) {
     if (err.status === 409) {
       toast("Someone else published while you were editing. Your changes are kept: check them, then publish again.", true);
@@ -259,7 +269,7 @@ $("#btn-history").addEventListener("click", async () => {
   try {
     const items = await api("/api/copy/history");
     list.innerHTML = items.length ? items.map((h) => `<li><div><b>Version ${h.version}</b>${h.version === state.published.version ? " (live)" : ""}
-      <small>${esc(new Date(h.updatedAt).toLocaleString())} · ${h.count} edited${h.note ? " · " + esc(h.note) : ""}</small></div>
+      <small>${esc(new Date(h.updatedAt).toLocaleString())}${h.by ? " · by " + esc(h.by) : ""}${h.changed != null ? ` · ${h.changed} changed` : ""} · ${h.count} edited in total${h.note ? " · " + esc(h.note) : ""}</small></div>
       ${h.version === state.published.version ? "" : `<button class="btn btn--ghost" data-restore="${h.version}">Restore</button>`}</li>`).join("")
       : "<li>Nothing published yet.</li>";
   } catch (err) { list.innerHTML = `<li>${esc(err.message)}</li>`; }
@@ -275,7 +285,62 @@ $("#hist-list").addEventListener("click", async (e) => {
     state.draft = { ...state.published.values };
     $("#history").close(); renderAll();
     toast(`Restored version ${v} as version ${state.published.version}.`);
+    loadChanges().then(renderMain).catch(() => {});
   } catch (err) { b.disabled = false; if (err.message !== "signed out") toast(err.status === 409 ? "Someone else just published. Close and reopen History, then try again." : err.message, true); }
+});
+
+// ---------- change log ----------
+let changeLog = null;
+async function loadChanges() {
+  changeLog = await api("/api/copy/changes");
+  state.lastChange = new Map();
+  for (const pub of changeLog) for (const c of pub.changes) {   // newest first
+    if (!state.lastChange.has(c.key)) state.lastChange.set(c.key, { at: pub.updatedAt, by: pub.by, version: pub.version });
+  }
+}
+
+function renderChanges() {
+  const list = $("#chg-list");
+  const q = $("#chg-filter").value.trim().toLowerCase();
+  const match = (pub, c) => !q || [pub.by, pub.note, c.page, c.from, c.to, `version ${pub.version}`].some((x) => String(x || "").toLowerCase().includes(q));
+  let shown = 0;
+  const html = changeLog.map((pub) => {
+    const rows = pub.changes.filter((c) => match(pub, c));
+    if (!rows.length && (q || pub.changes.length)) return "";
+    shown += rows.length;
+    return `<section class="chg__pub">
+      <div class="chg__head"><b>${esc(pub.by || "Someone")}</b><span>${esc(new Date(pub.updatedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }))}</span>
+        <small>version ${pub.version} · ${pub.changes.length} change${pub.changes.length === 1 ? "" : "s"}${pub.note ? " · " + esc(pub.note) : ""}</small></div>
+      ${rows.length ? rows.map((c) => `<div class="chg__row">
+        <span class="tag tag--where">${esc(c.page)}</span>
+        <span class="chg__from">${esc(c.from) || "<i>(empty)</i>"}</span>
+        <span class="chg__to">${esc(c.to) || "<i>(empty)</i>"}</span>
+        ${c.group ? `<button type="button" class="chg__open" data-key="${esc(c.key)}">Edit this copy</button>` : ""}
+      </div>`).join("") : '<p class="ctx">No text changed in this version.</p>'}
+    </section>`;
+  }).join("");
+  list.innerHTML = html || `<p class="empty">${q ? "No changes match." : "Nothing published yet."}</p>`;
+}
+
+async function openChanges(filter = "") {
+  $("#chg-filter").value = filter;
+  $("#chg-list").innerHTML = '<p class="empty">Loading…</p>';
+  $("#changes").showModal();
+  try { await loadChanges(); renderChanges(); renderMain(); }
+  catch (err) { if (err.message !== "signed out") $("#chg-list").innerHTML = `<p class="empty">${esc(err.message)}</p>`; }
+}
+$("#btn-changes").addEventListener("click", () => openChanges());
+let chgT;
+$("#chg-filter").addEventListener("input", () => { clearTimeout(chgT); chgT = setTimeout(() => changeLog && renderChanges(), 120); });
+$("#chg-list").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-key]"); if (!b) return;
+  const g = state.where.get(b.dataset.key); if (!g) return;
+  $("#changes").close();
+  state.group = g.id; state.query = ""; $("#search").value = "";
+  history.replaceState(null, "", "#" + encodeURIComponent(g.id));
+  renderGroups(); renderMain();
+  const el = [...document.querySelectorAll(".item")].find((x) => x.dataset.k === b.dataset.key);
+  if (el) { el.scrollIntoView({ block: "center" }); el.querySelector("textarea").focus({ preventScroll: true }); }
 });
 
 window.addEventListener("beforeunload", (e) => { if (state.manifest && dirtyCount()) { e.preventDefault(); e.returnValue = ""; } });

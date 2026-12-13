@@ -75,6 +75,8 @@ h1, h2, h3, p { margin: 0; }
 .item__orig { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-3); }
 .item__orig s { color: var(--ink-3); }
 .ctx { font-size: 12px; color: var(--ink-3); }
+.last { margin-left: auto; font-size: 12px; color: var(--ink-3); background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.last:hover { color: var(--purple); }
 .empty { padding: 40px; text-align: center; color: var(--ink-3); }
 
 /* dialogs */
@@ -92,8 +94,23 @@ h1, h2, h3, p { margin: 0; }
 .hist li div { flex: 1; }
 .hist small { display: block; color: var(--ink-3); }
 
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); padding: 10px 16px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 500; transition: transform .25s; z-index: 10; max-width: calc(100% - 32px); }
-.toast.is-on { transform: translate(-50%, 0); }
+/* change log */
+.sheet--wide { width: min(760px, calc(100% - 32px)); }
+.chg-filter { margin-bottom: 14px; }
+.chg { display: grid; gap: 16px; }
+.chg__pub { border-radius: 12px; background: var(--grey); padding: 12px 14px; }
+.chg__head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 8px; font-size: 14px; }
+.chg__head small { color: var(--ink-3); }
+.chg__row { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.chg__row:first-of-type { border-top: 0; }
+.chg__from { color: var(--ink-3); text-decoration: line-through; text-decoration-color: rgba(194, 24, 111, .5); }
+.chg__to { color: var(--ink); }
+.chg__from, .chg__to { overflow-wrap: anywhere; white-space: pre-wrap; }
+.chg__row .tag { justify-self: start; }
+.chg__open { justify-self: start; border: 0; background: none; padding: 0; color: var(--purple); font: 600 12px var(--sans); cursor: pointer; }
+
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, calc(100% + 40px)); visibility: hidden; padding: 10px 16px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 500; transition: transform .25s, visibility 0s .25s; z-index: 10; max-width: calc(100% - 32px); }
+.toast.is-on { transform: translate(-50%, 0); visibility: visible; transition: transform .25s; }
 .toast.is-bad { background: var(--pink-deep); }
 
 @media (max-width: 800px) {

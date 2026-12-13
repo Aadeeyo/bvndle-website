@@ -17,7 +17,7 @@ export const passwordConfigured = () => Boolean(Netlify.env.get("ADMIN_PASSWORD"
 // Forgive the usual copy-paste slips in the Netlify UI and password managers:
 // invisible characters, look-alike Unicode, curly quotes from word processors,
 // stray spaces or line breaks around the value, or quotes typed around it.
-export const AUTH_VERSION = "4";
+export const AUTH_VERSION = "5";
 const tidy = (s: string) =>
   s
     .normalize("NFKC")
@@ -29,48 +29,40 @@ const tidy = (s: string) =>
     .replace(/^(["'])(.*)\1$/s, "$2")
     .trim();
 
-// Shape of a value without its characters: safe for the private function log.
-const shape = (s: string) => ({
-  length: [...s].length,
-  spaces: (s.match(/\s/g) || []).length,
-  nonAscii: [...s].filter((c) => c.charCodeAt(0) > 126).length,
-  upper: (s.match(/[A-Z]/g) || []).length,
-  lower: (s.match(/[a-z]/g) || []).length,
-  digits: (s.match(/[0-9]/g) || []).length,
-  symbols: (s.match(/[^A-Za-z0-9\s]/g) || []).length,
-});
-
-export function explainMismatch(given: string) {
-  const real = Netlify.env.get("ADMIN_PASSWORD") || "";
-  return { typed: shape(tidy(String(given ?? ""))), stored: shape(tidy(real)), storedRaw: shape(real) };
-}
-
 export function checkPassword(given: string): boolean {
   const real = Netlify.env.get("ADMIN_PASSWORD");
   if (!real || typeof given !== "string") return false;
   return timingSafeEqual(sha(tidy(given)), sha(tidy(real)));
 }
 
-export function issueToken(): { token: string; expiresAt: string } {
+// The editor's name, typed at sign-in, is carried inside the signed token so
+// every publish can be credited to whoever made it.
+export const cleanName = (s: unknown) =>
+  String(s ?? "").normalize("NFKC").replace(/[\u0000-\u001F\u007F]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+
+export function issueToken(name = ""): { token: string; expiresAt: string; name: string } {
   const exp = Date.now() + SESSION_HOURS * 3600_000;
-  const payload = b64(JSON.stringify({ exp }));
+  const n = cleanName(name);
+  const payload = b64(JSON.stringify({ exp, n }));
   const sig = b64(createHmac("sha256", secret()).update(payload).digest());
-  return { token: `${payload}.${sig}`, expiresAt: new Date(exp).toISOString() };
+  return { token: `${payload}.${sig}`, expiresAt: new Date(exp).toISOString(), name: n };
 }
 
-export function verify(req: Request): boolean {
+export type Session = { name: string };
+
+export function verify(req: Request): Session | null {
   const h = req.headers.get("authorization") || "";
   const token = h.startsWith("Bearer ") ? h.slice(7) : "";
   const [payload, sig] = token.split(".");
-  if (!payload || !sig) return false;
+  if (!payload || !sig) return null;
   try {
     const want = createHmac("sha256", secret()).update(payload).digest();
     const got = Buffer.from(sig, "base64url");
-    if (got.length !== want.length || !timingSafeEqual(got, want)) return false;
-    const { exp } = JSON.parse(Buffer.from(payload, "base64url").toString());
-    return typeof exp === "number" && exp > Date.now();
+    if (got.length !== want.length || !timingSafeEqual(got, want)) return null;
+    const { exp, n } = JSON.parse(Buffer.from(payload, "base64url").toString());
+    return typeof exp === "number" && exp > Date.now() ? { name: cleanName(n) } : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

@@ -6,17 +6,23 @@
 //   GET  /api/copy/history            past versions (newest first)
 //   GET  /api/copy/history?version=N  the edits in one past version
 //   POST /api/copy/restore            publish a past version again { version, baseVersion }
+//   GET  /api/copy/changes            change log: every piece of copy changed, when and by whom
 //
 // Storage (Netlify Blobs, store "site-copy"):
-//   published          { version, updatedAt, note, values: { key: text } }
+//   published          { version, updatedAt, note, by, values: { key: text } }
 //   history/00000012   a copy of each published version
 import type { Config } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
-import { json, verify } from "../lib/auth.mts";
+import { json, verify, type Session } from "../lib/auth.mts";
 import MANIFEST from "../generated/copy-manifest.js";
 
-type Published = { version: number; updatedAt: string; note: string; values: Record<string, string> };
-const EMPTY: Published = { version: 0, updatedAt: "", note: "", values: {} };
+type Published = { version: number; updatedAt: string; note: string; by?: string; values: Record<string, string> };
+const EMPTY: Published = { version: 0, updatedAt: "", note: "", by: "", values: {} };
+const CHANGE_VERSIONS = 50; // how many publishes the change log looks back over
+
+// key -> original text and where it is, for the change log
+const ORIGINAL = new Map<string, { text: string; page: string; group: string }>();
+for (const g of (MANIFEST as any).groups) for (const it of g.items) ORIGINAL.set(it.key, { text: it.text, page: g.label, group: g.id });
 const HISTORY_KEEP = 200;
 
 const store = () => getStore({ name: "site-copy", consistency: "strong" });
@@ -39,17 +45,36 @@ function cleanValues(input: unknown): Record<string, string> | null {
   return out;
 }
 
-async function publish(values: Record<string, string>, note: string, baseVersion: number) {
+// What changed between two published versions, as before/after text.
+function diff(prev: Record<string, string>, next: Record<string, string>) {
+  const out: { key: string; page: string; group: string; from: string; to: string }[] = [];
+  for (const key of new Set([...Object.keys(prev), ...Object.keys(next)])) {
+    if (prev[key] === next[key]) continue;
+    const o = ORIGINAL.get(key);
+    out.push({
+      key,
+      page: o?.page ?? "Removed from the site",
+      group: o?.group ?? "",
+      from: prev[key] ?? o?.text ?? "",
+      to: next[key] ?? o?.text ?? "",
+    });
+  }
+  return out;
+}
+
+async function publish(values: Record<string, string>, note: string, baseVersion: number, session: Session) {
   const { data: cur, etag } = await current();
   if (cur.version !== baseVersion) return json({ error: "conflict", current: cur }, 409);
   const next: Published = {
     version: cur.version + 1,
     updatedAt: new Date().toISOString(),
     note: String(note || "").slice(0, 200),
+    by: session.name,
     values,
   };
   const s = store();
-  const meta = { metadata: { version: next.version, updatedAt: next.updatedAt, note: next.note, count: Object.keys(values).length } };
+  const changed = diff(cur.values, values).length;
+  const meta = { metadata: { version: next.version, updatedAt: next.updatedAt, note: next.note, by: next.by, changed, count: Object.keys(values).length } };
   const res = etag
     ? await s.setJSON("published", next, { ...meta, onlyIfMatch: etag })
     : await s.setJSON("published", next, { ...meta, onlyIfNew: true });
@@ -63,7 +88,8 @@ async function publish(values: Record<string, string>, note: string, baseVersion
 }
 
 export default async (req: Request) => {
-  if (!verify(req)) return json({ error: "Please sign in again." }, 401);
+  const session = verify(req);
+  if (!session) return json({ error: "Please sign in again." }, 401);
   const url = new URL(req.url);
   const route = url.pathname.replace(/\/+$/, "");
 
@@ -75,7 +101,7 @@ export default async (req: Request) => {
       const body = await req.json().catch(() => null);
       const values = cleanValues(body?.values);
       if (!values || typeof body?.baseVersion !== "number") return json({ error: "Bad request" }, 400);
-      return await publish(values, body.note, body.baseVersion);
+      return await publish(values, body.note, body.baseVersion, session);
     }
 
     if (route === "/api/copy/history" && req.method === "GET") {
@@ -91,12 +117,35 @@ export default async (req: Request) => {
       return json(items.filter(Boolean));
     }
 
+    if (route === "/api/copy/changes" && req.method === "GET") {
+      // Compare each saved version with the one before it. Works for versions
+      // published before the change log existed too.
+      const s = store();
+      const { blobs } = await s.list({ prefix: "history/" });
+      const keys = blobs.map((b) => b.key).sort().slice(-(CHANGE_VERSIONS + 1));
+      const versions = (await Promise.all(keys.map((k) => s.get(k, { type: "json" })))).filter(Boolean) as Published[];
+      const out = [];
+      for (let i = versions.length - 1; i >= 0; i--) {
+        const v = versions[i];
+        const prev = versions[i - 1];
+        if (!prev && v.version !== 1) continue; // no earlier version left to compare with
+        out.push({
+          version: v.version,
+          updatedAt: v.updatedAt,
+          note: v.note,
+          by: v.by || "",
+          changes: diff(prev?.values ?? {}, v.values),
+        });
+      }
+      return json(out);
+    }
+
     if (route === "/api/copy/restore" && req.method === "POST") {
       const body = await req.json().catch(() => null);
       if (typeof body?.version !== "number" || typeof body?.baseVersion !== "number") return json({ error: "Bad request" }, 400);
       const old = (await store().get(hkey(body.version), { type: "json" })) as Published | null;
       if (!old) return json({ error: "That version no longer exists." }, 404);
-      return await publish(old.values, `Restored version ${body.version}`, body.baseVersion);
+      return await publish(old.values, `Restored version ${body.version}`, body.baseVersion, session);
     }
   } catch (err) {
     console.error(err);
@@ -106,5 +155,5 @@ export default async (req: Request) => {
 };
 
 export const config: Config = {
-  path: ["/api/copy", "/api/copy/manifest", "/api/copy/history", "/api/copy/restore"],
+  path: ["/api/copy", "/api/copy/manifest", "/api/copy/history", "/api/copy/restore", "/api/copy/changes"],
 };

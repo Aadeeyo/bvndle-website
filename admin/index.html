@@ -18,6 +18,8 @@
     <img src="/assets/logos/bvndle.svg" alt="Bvndle" width="112" height="30">
     <h1>Copy editor</h1>
     <p>Change any text on the website. Edits go live as soon as you publish.</p>
+    <label for="who">Your name</label>
+    <input id="who" autocomplete="name" maxlength="60" required placeholder="So the change log shows who changed what">
     <label for="pw">Password</label>
     <input id="pw" type="password" autocomplete="current-password" required>
     <p class="login__err" id="login-err" role="alert"></p>
@@ -32,6 +34,7 @@
     <span class="bar__title">Copy editor</span>
     <span class="bar__status" id="status"></span>
     <span class="bar__grow"></span>
+    <button class="btn btn--ghost" id="btn-changes" type="button">Changes</button>
     <button class="btn btn--ghost" id="btn-history" type="button">History</button>
     <button class="btn btn--ghost" id="btn-discard" type="button" disabled>Discard changes</button>
     <button class="btn btn--pink" id="btn-publish" type="button" disabled>Publish</button>
@@ -57,6 +60,17 @@
   </form>
   <p class="sheet__note">Every publish is saved. Restoring publishes that version again as a new version.</p>
   <ol class="hist" id="hist-list"></ol>
+</dialog>
+
+<!-- change log -->
+<dialog class="sheet sheet--wide" id="changes">
+  <form method="dialog" class="sheet__head">
+    <h2>Changes</h2>
+    <button class="btn btn--ghost btn--icon" value="close" aria-label="Close">✕</button>
+  </form>
+  <p class="sheet__note">Every piece of copy that was changed, when, and by whom. Newest first.</p>
+  <input class="chg-filter" id="chg-filter" type="search" placeholder="Filter by name, page or text…" autocomplete="off" aria-label="Filter changes">
+  <div class="chg" id="chg-list"></div>
 </dialog>
 
 <!-- publish -->

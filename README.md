@@ -16,7 +16,7 @@ scripts/extract.mjs        finds every piece of copy in the HTML and JS
 scripts/build.mjs          build: copies site/ + admin/ to dist/, indexes the copy
 netlify/edge-functions/copy.ts   swaps edited copy into pages as they are served
 netlify/functions/admin-login.mts  POST /api/login
-netlify/functions/copy-api.mts     GET/PUT /api/copy, history, restore
+netlify/functions/copy-api.mts     GET/PUT /api/copy, history, restore, change log
 netlify/lib/apply-copy.js  the splice logic (shared by the edge function and tests)
 tests/apply.test.mjs       replaces all copy with hostile text and checks validity
 ```
@@ -28,6 +28,10 @@ tests/apply.test.mjs       replaces all copy with hostile text and checks validi
    "Open Bvndle" dialog are identical on every page, so they are edited once.
 2. Editors change text in `/admin/` and press **Publish**. Edits are stored in
    Netlify Blobs (store `site-copy`) along with a history of every version.
+   Editors type their name when they sign in; each publish is credited to them.
+   **Changes** lists every piece of copy that changed (old text → new text),
+   when, and by whom, for the last 50 publishes. Each item in the editor also
+   shows when it was last changed and by whom.
 3. The `copy` edge function serves each page untouched unless it has edits; if
    it does, it splices the new text into the exact spot recorded at build time
    (HTML-escaped / JS-escaped as needed). Changes are live within ~5 seconds.
