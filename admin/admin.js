@@ -2,10 +2,11 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const TOKEN_KEY = "bvndle-copy-token";
-const NAME_KEY = "bvndle-copy-name";
+const USER_KEY = "bvndle-copy-user";
 
 const state = {
   token: sessionStorage.getItem(TOKEN_KEY),
+  me: null,              // { username, name, role, mustChange }
   manifest: null,
   original: new Map(),   // key -> original text
   where: new Map(),      // key -> group
@@ -37,27 +38,56 @@ function toast(msg, bad = false) {
 }
 
 // ---------- auth ----------
+let tempPw = "";
 function showLogin(msg = "") {
   $("#app").hidden = true; $("#login").hidden = false;
+  $("#login-form").hidden = false; $("#setpw-form").hidden = true;
   $("#login-err").textContent = msg;
-  $("#who").value = localStorage.getItem(NAME_KEY) || "";
+  $("#who").value = localStorage.getItem(USER_KEY) || "";
   ($("#who").value ? $("#pw") : $("#who")).focus();
 }
+function showSetPassword() {
+  $("#app").hidden = true; $("#login").hidden = false;
+  $("#login-form").hidden = true; $("#setpw-form").hidden = false;
+  $("#setpw-err").textContent = ""; $("#setpw-1").focus();
+}
 function signOut(msg) {
-  sessionStorage.removeItem(TOKEN_KEY); state.token = null; showLogin(msg);
+  sessionStorage.removeItem(TOKEN_KEY); state.token = null; state.me = null; tempPw = "";
+  state.published = { version: 0, updatedAt: "", values: {} }; state.draft = {}; state.lastChange = new Map();
+  $("#main").innerHTML = ""; $("#groups").innerHTML = "";
+  document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  showLogin(msg);
+}
+function signedIn({ token, user }) {
+  state.token = token; state.me = user; sessionStorage.setItem(TOKEN_KEY, token);
 }
 $("#login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("#login-err").textContent = "";
   const btn = e.submitter; btn.disabled = true;
   try {
-    const name = $("#who").value.trim();
-    const { token } = await api("/api/login", { method: "POST", body: JSON.stringify({ password: $("#pw").value, name }) });
-    state.token = token; sessionStorage.setItem(TOKEN_KEY, token); localStorage.setItem(NAME_KEY, name); $("#pw").value = "";
-    await start();
+    const username = $("#who").value.trim().toLowerCase();
+    const password = $("#pw").value;
+    signedIn(await api("/api/login", { method: "POST", body: JSON.stringify({ username, password }) }));
+    localStorage.setItem(USER_KEY, username); $("#pw").value = "";
+    if (state.me.mustChange) { tempPw = password; showSetPassword(); }
+    else await start();
   } catch (err) {
     $("#login-err").textContent = err.status === 429 ? "Too many tries. Wait a minute and try again." : err.message;
   } finally { btn.disabled = false; }
+});
+$("#setpw-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const a = $("#setpw-1").value, b = $("#setpw-2").value;
+  if (a !== b) { $("#setpw-err").textContent = "The two passwords don't match."; return; }
+  const btn = e.submitter; btn.disabled = true;
+  try {
+    signedIn(await api("/api/me/password", { method: "POST", body: JSON.stringify({ current: tempPw, next: a }) }));
+    tempPw = ""; $("#setpw-1").value = $("#setpw-2").value = "";
+    await start();
+    toast("Password saved. Welcome!");
+  } catch (err) { if (err.message !== "signed out") $("#setpw-err").textContent = err.message; }
+  finally { btn.disabled = false; }
 });
 $("#btn-logout").addEventListener("click", () => {
   if (dirtyCount() && !confirm("You have unpublished changes. Sign out and lose them?")) return;
@@ -80,7 +110,8 @@ function setValue(key, text) {
 }
 
 async function start() {
-  $("#login").hidden = true; $("#app").hidden = false;
+  if (!state.me) state.me = await api("/api/me");
+  if (state.me.mustChange) { signOut("Sign in with your temporary password to choose your own."); return; }
   if (!state.manifest) {
     state.manifest = await api("/api/copy/manifest");
     for (const g of state.manifest.groups) for (const it of g.items) { state.original.set(it.key, it.text); state.where.set(it.key, g); }
@@ -89,7 +120,8 @@ async function start() {
   state.draft = { ...state.published.values };
   const fromHash = decodeURIComponent(location.hash.slice(1));
   if (state.manifest.groups.some((g) => g.id === fromHash)) state.group = fromHash;
-  renderAll();
+  $("#login").hidden = true; $("#app").hidden = false;
+  renderMe(); renderAll();
   loadChanges().then(renderMain).catch(() => {});
 }
 
@@ -287,6 +319,109 @@ $("#hist-list").addEventListener("click", async (e) => {
     toast(`Restored version ${v} as version ${state.published.version}.`);
     loadChanges().then(renderMain).catch(() => {});
   } catch (err) { b.disabled = false; if (err.message !== "signed out") toast(err.status === 409 ? "Someone else just published. Close and reopen History, then try again." : err.message, true); }
+});
+
+// ---------- account ----------
+const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
+function renderMe() {
+  $("#me-name").textContent = state.me.name;
+  $("#me-avatar").textContent = initials(state.me.name);
+  $("#btn-people").hidden = state.me.role !== "owner";
+}
+$("#btn-me").addEventListener("click", () => {
+  const admin = state.me.username === "admin";
+  $("#acct-title").textContent = state.me.name;
+  $("#acct-note").textContent = admin
+    ? "You're signed in with the built-in admin account. Its password is ADMIN_PASSWORD in Netlify. Add yourself under People to get your own login."
+    : `Username: ${state.me.username} · ${state.me.role === "owner" ? "Owner" : "Editor"}`;
+  $("#acct-pw").hidden = admin;
+  $("#acct-err").textContent = ""; $("#acct-cur").value = $("#acct-new").value = "";
+  $("#account").showModal();
+});
+$("#acct-pw").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = e.submitter; btn.disabled = true; $("#acct-err").textContent = "";
+  try {
+    signedIn(await api("/api/me/password", { method: "POST", body: JSON.stringify({ current: $("#acct-cur").value, next: $("#acct-new").value }) }));
+    $("#account").close(); toast("Password changed.");
+  } catch (err) { if (err.message !== "signed out") $("#acct-err").textContent = err.message; }
+  finally { btn.disabled = false; }
+});
+
+// ---------- people (owners) ----------
+let people = [];
+function renderPeople() {
+  $("#ppl-list").innerHTML = people.length ? people.map((p) => `<li data-u="${esc(p.username)}">
+    <span class="avatar">${esc(initials(p.name))}</span>
+    <div><b>${esc(p.name)}</b>${p.username === state.me.username ? " (you)" : ""}
+      <small>${esc(p.username)} · ${p.lastLogin ? "last signed in " + esc(ago(p.lastLogin)) : p.mustChange ? "hasn't signed in yet" : "never signed in"}${p.mustChange && p.lastLogin ? " · still on a temporary password" : ""}</small></div>
+    <select data-act="role" aria-label="Role for ${esc(p.name)}" ${p.username === state.me.username ? "disabled" : ""}>
+      <option value="editor"${p.role === "editor" ? " selected" : ""}>Editor</option>
+      <option value="owner"${p.role === "owner" ? " selected" : ""}>Owner</option></select>
+    <button class="btn btn--ghost" type="button" data-act="reset">Reset password</button>
+    ${p.username === state.me.username ? "" : '<button class="btn btn--ghost btn--danger" type="button" data-act="remove">Remove</button>'}
+  </li>`).join("") : '<li>No one yet. Add the first person below. Until then, only the built-in admin login works.</li>';
+}
+function showTempPassword(name, pw, why) {
+  const box = $("#ppl-pw");
+  box.hidden = false;
+  box.innerHTML = `<b>${esc(why)}</b><br>Give ${esc(name)} this temporary password privately. It is shown only once; they'll choose their own when they sign in.<br>
+    <code>${esc(pw)}</code><button class="btn btn--ghost" type="button" data-copy="${esc(pw)}">Copy</button>`;
+}
+$("#ppl-pw").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; } catch { b.textContent = "Select and copy it"; }
+});
+$("#btn-people").addEventListener("click", async () => {
+  $("#ppl-pw").hidden = true; $("#add-err").textContent = "";
+  $("#ppl-list").innerHTML = "<li>Loading…</li>";
+  $("#people").showModal();
+  try { people = await api("/api/people"); renderPeople(); }
+  catch (err) { if (err.message !== "signed out") $("#ppl-list").innerHTML = `<li>${esc(err.message)}</li>`; }
+});
+$("#ppl-add").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = e.submitter; btn.disabled = true; $("#add-err").textContent = "";
+  try {
+    const res = await api("/api/people", { method: "POST", body: JSON.stringify({
+      name: $("#add-name").value, username: $("#add-user").value.trim().toLowerCase(), role: $("#add-role").value }) });
+    people = [...people, res.user].sort((a, b) => a.name.localeCompare(b.name)); renderPeople();
+    showTempPassword(res.user.name, res.password, `${res.user.name} can now sign in as “${res.user.username}”.`);
+    $("#add-name").value = $("#add-user").value = ""; $("#add-role").value = "editor";
+  } catch (err) { if (err.message !== "signed out") $("#add-err").textContent = err.message; }
+  finally { btn.disabled = false; }
+});
+$("#add-name").addEventListener("input", (e) => {
+  // suggest a username from the first name
+  const u = $("#add-user");
+  if (!u.dataset.touched) u.value = (e.target.value.trim().split(/\s+/)[0] || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9._-]/g, "");
+});
+$("#add-user").addEventListener("input", (e) => { e.target.dataset.touched = e.target.value ? "1" : ""; });
+async function changePerson(li, body, done) {
+  const u = li.dataset.u;
+  try {
+    const res = await api(`/api/people/${encodeURIComponent(u)}`, { method: body ? "PATCH" : "DELETE", body: body ? JSON.stringify(body) : undefined });
+    if (body) people = people.map((p) => (p.username === u ? res.user : p)); else people = people.filter((p) => p.username !== u);
+    renderPeople(); done?.(res);
+  } catch (err) { if (err.message !== "signed out") toast(err.message, true); renderPeople(); }
+}
+$("#ppl-list").addEventListener("change", (e) => {
+  const sel = e.target.closest('[data-act="role"]'); if (!sel) return;
+  const li = sel.closest("li"), p = people.find((x) => x.username === li.dataset.u);
+  if (!confirm(`Make ${p.name} ${sel.value === "owner" ? "an owner (can add and remove people)" : "an editor"}? They'll need to sign in again.`)) { sel.value = p.role; return; }
+  changePerson(li, { role: sel.value }, () => toast(`${p.name} is now ${sel.value === "owner" ? "an owner" : "an editor"}.`));
+});
+$("#ppl-list").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const li = b.closest("li"), p = people.find((x) => x.username === li.dataset.u);
+  if (b.dataset.act === "reset") {
+    if (!confirm(`Reset ${p.name}'s password? They'll be signed out and get a new temporary password.`)) return;
+    changePerson(li, { resetPassword: true }, (res) => showTempPassword(p.name, res.password, `${p.name}'s password was reset.`));
+  }
+  if (b.dataset.act === "remove") {
+    if (!confirm(`Remove ${p.name}? They won't be able to sign in any more. Their past changes stay in the change log.`)) return;
+    changePerson(li, null, () => toast(`${p.name} was removed.`));
+  }
 });
 
 // ---------- change log ----------

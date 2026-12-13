@@ -18,12 +18,24 @@
     <img src="/assets/logos/bvndle.svg" alt="Bvndle" width="112" height="30">
     <h1>Copy editor</h1>
     <p>Change any text on the website. Edits go live as soon as you publish.</p>
-    <label for="who">Your name</label>
-    <input id="who" autocomplete="name" maxlength="60" required placeholder="So the change log shows who changed what">
+    <label for="who">Username</label>
+    <input id="who" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required>
     <label for="pw">Password</label>
     <input id="pw" type="password" autocomplete="current-password" required>
     <p class="login__err" id="login-err" role="alert"></p>
     <button class="btn btn--pink" type="submit">Sign in</button>
+  </form>
+
+  <form class="login__card" id="setpw-form" hidden>
+    <img src="/assets/logos/bvndle.svg" alt="Bvndle" width="112" height="30">
+    <h1>Choose your password</h1>
+    <p>You signed in with a temporary password. Choose your own to continue. At least 10 characters.</p>
+    <label for="setpw-1">New password</label>
+    <input id="setpw-1" type="password" autocomplete="new-password" minlength="10" required>
+    <label for="setpw-2">Type it again</label>
+    <input id="setpw-2" type="password" autocomplete="new-password" minlength="10" required>
+    <p class="login__err" id="setpw-err" role="alert"></p>
+    <button class="btn btn--pink" type="submit">Save and continue</button>
   </form>
 </main>
 
@@ -38,7 +50,8 @@
     <button class="btn btn--ghost" id="btn-history" type="button">History</button>
     <button class="btn btn--ghost" id="btn-discard" type="button" disabled>Discard changes</button>
     <button class="btn btn--pink" id="btn-publish" type="button" disabled>Publish</button>
-    <button class="btn btn--ghost" id="btn-logout" type="button">Sign out</button>
+    <button class="btn btn--ghost" id="btn-people" type="button" hidden>People</button>
+    <button class="btn btn--ghost btn--me" id="btn-me" type="button"><span class="avatar" id="me-avatar"></span><span id="me-name"></span></button>
   </header>
 
   <aside class="side">
@@ -71,6 +84,48 @@
   <p class="sheet__note">Every piece of copy that was changed, when, and by whom. Newest first.</p>
   <input class="chg-filter" id="chg-filter" type="search" placeholder="Filter by name, page or text…" autocomplete="off" aria-label="Filter changes">
   <div class="chg" id="chg-list"></div>
+</dialog>
+
+<!-- people (owners) -->
+<dialog class="sheet sheet--wide" id="people">
+  <form method="dialog" class="sheet__head">
+    <h2>People</h2>
+    <button class="btn btn--ghost btn--icon" value="close" aria-label="Close">✕</button>
+  </form>
+  <p class="sheet__note">Everyone who can sign in to the copy editor. Editors change copy; owners can also add and remove people.</p>
+  <ul class="ppl" id="ppl-list"></ul>
+  <div class="ppl__pw" id="ppl-pw" hidden></div>
+  <form class="ppl__add" id="ppl-add">
+    <h3>Add a person</h3>
+    <div class="ppl__grid">
+      <label>Name<input id="add-name" maxlength="60" required placeholder="e.g. Ada Obi"></label>
+      <label>Username<input id="add-user" maxlength="32" required pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{1,31}" autocapitalize="none" spellcheck="false" placeholder="e.g. ada"></label>
+      <label>Role<select id="add-role"><option value="editor">Editor</option><option value="owner">Owner</option></select></label>
+    </div>
+    <p class="login__err" id="add-err" role="alert"></p>
+    <div class="sheet__actions"><button class="btn btn--pink" type="submit">Add person</button></div>
+  </form>
+</dialog>
+
+<!-- my account -->
+<dialog class="sheet sheet--sm" id="account">
+  <form method="dialog" class="sheet__head">
+    <h2 id="acct-title">Your account</h2>
+    <button class="btn btn--ghost btn--icon" value="close" aria-label="Close">✕</button>
+  </form>
+  <p class="sheet__note" id="acct-note"></p>
+  <form id="acct-pw">
+    <h3>Change password</h3>
+    <label for="acct-cur">Current password</label>
+    <input id="acct-cur" type="password" autocomplete="current-password" required>
+    <label for="acct-new">New password (at least 10 characters)</label>
+    <input id="acct-new" type="password" autocomplete="new-password" minlength="10" required>
+    <p class="login__err" id="acct-err" role="alert"></p>
+    <div class="sheet__actions"><button class="btn btn--ghost" type="submit">Change password</button></div>
+  </form>
+  <div class="sheet__actions sheet__actions--split">
+    <button class="btn btn--pink" id="btn-logout" type="button">Sign out</button>
+  </div>
 </dialog>
 
 <!-- publish -->

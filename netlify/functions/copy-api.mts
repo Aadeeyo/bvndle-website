@@ -16,7 +16,7 @@ import { getStore } from "@netlify/blobs";
 import { json, verify, type Session } from "../lib/auth.mts";
 import MANIFEST from "../generated/copy-manifest.js";
 
-type Published = { version: number; updatedAt: string; note: string; by?: string; values: Record<string, string> };
+type Published = { version: number; updatedAt: string; note: string; by?: string; user?: string; values: Record<string, string> };
 const EMPTY: Published = { version: 0, updatedAt: "", note: "", by: "", values: {} };
 const CHANGE_VERSIONS = 50; // how many publishes the change log looks back over
 
@@ -70,6 +70,7 @@ async function publish(values: Record<string, string>, note: string, baseVersion
     updatedAt: new Date().toISOString(),
     note: String(note || "").slice(0, 200),
     by: session.name,
+    user: session.username,
     values,
   };
   const s = store();
@@ -88,8 +89,9 @@ async function publish(values: Record<string, string>, note: string, baseVersion
 }
 
 export default async (req: Request) => {
-  const session = verify(req);
+  const session = await verify(req);
   if (!session) return json({ error: "Please sign in again." }, 401);
+  if (session.mustChange) return json({ error: "Choose your own password first." }, 403);
   const url = new URL(req.url);
   const route = url.pathname.replace(/\/+$/, "");
 
