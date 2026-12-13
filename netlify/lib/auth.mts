@@ -14,9 +14,19 @@ const sha = (s: string) => createHash("sha256").update(s).digest();
 
 export const passwordConfigured = () => Boolean(Netlify.env.get("ADMIN_PASSWORD"));
 
-// Forgive the usual copy-paste slips in the Netlify UI: stray spaces or line
-// breaks around the value, or quotes typed around it.
-const tidy = (s: string) => s.trim().replace(/^(["'])(.*)\1$/s, "$2");
+// Forgive the usual copy-paste slips in the Netlify UI and password managers:
+// invisible characters, look-alike Unicode, curly quotes from word processors,
+// stray spaces or line breaks around the value, or quotes typed around it.
+export const AUTH_VERSION = "3";
+const tidy = (s: string) =>
+  s
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "")
+    .replace(/[\u2018\u2019\u201A\u2032]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u2033]/g, '"')
+    .trim()
+    .replace(/^(["'])(.*)\1$/s, "$2")
+    .trim();
 
 export function checkPassword(given: string): boolean {
   const real = Netlify.env.get("ADMIN_PASSWORD");

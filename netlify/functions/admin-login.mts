@@ -1,7 +1,10 @@
 import type { Config } from "@netlify/functions";
-import { checkPassword, issueToken, json, passwordConfigured } from "../lib/auth.mts";
+import { AUTH_VERSION, checkPassword, issueToken, json, passwordConfigured } from "../lib/auth.mts";
 
 export default async (req: Request) => {
+  // GET /api/login: a health check that reveals nothing about the password,
+  // only whether one is set and which version of this code is deployed.
+  if (req.method === "GET") return json({ configured: passwordConfigured(), version: AUTH_VERSION });
   if (!passwordConfigured()) {
     return json({ error: "The admin password has not been set up yet. Add ADMIN_PASSWORD in Netlify, then redeploy." }, 503);
   }
@@ -20,6 +23,6 @@ export default async (req: Request) => {
 
 export const config: Config = {
   path: "/api/login",
-  method: "POST",
+  method: ["GET", "POST"],
   rateLimit: { windowLimit: 10, windowSize: 60, aggregateBy: ["ip", "domain"] },
 };
