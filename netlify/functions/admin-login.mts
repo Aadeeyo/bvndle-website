@@ -1,5 +1,5 @@
 import type { Config } from "@netlify/functions";
-import { AUTH_VERSION, checkPassword, issueToken, json, passwordConfigured } from "../lib/auth.mts";
+import { AUTH_VERSION, checkPassword, explainMismatch, issueToken, json, passwordConfigured } from "../lib/auth.mts";
 
 export default async (req: Request) => {
   // GET /api/login: a health check that reveals nothing about the password,
@@ -15,6 +15,9 @@ export default async (req: Request) => {
     return json({ error: "Bad request" }, 400);
   }
   if (!checkPassword(password)) {
+    // Private diagnostic (Netlify function logs only): lengths and character
+    // classes, never the characters themselves.
+    console.log("login failed, password shapes:", JSON.stringify(explainMismatch(password)));
     await new Promise((r) => setTimeout(r, 600)); // slow down guessing
     return json({ error: "That password is not right." }, 401);
   }

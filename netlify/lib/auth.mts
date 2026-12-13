@@ -17,7 +17,7 @@ export const passwordConfigured = () => Boolean(Netlify.env.get("ADMIN_PASSWORD"
 // Forgive the usual copy-paste slips in the Netlify UI and password managers:
 // invisible characters, look-alike Unicode, curly quotes from word processors,
 // stray spaces or line breaks around the value, or quotes typed around it.
-export const AUTH_VERSION = "3";
+export const AUTH_VERSION = "4";
 const tidy = (s: string) =>
   s
     .normalize("NFKC")
@@ -25,8 +25,25 @@ const tidy = (s: string) =>
     .replace(/[\u2018\u2019\u201A\u2032]/g, "'")
     .replace(/[\u201C\u201D\u201E\u2033]/g, '"')
     .trim()
+    .replace(/^ADMIN_PASSWORD\s*[=:]\s*/i, "") // the whole "NAME=value" line pasted as the value
     .replace(/^(["'])(.*)\1$/s, "$2")
     .trim();
+
+// Shape of a value without its characters: safe for the private function log.
+const shape = (s: string) => ({
+  length: [...s].length,
+  spaces: (s.match(/\s/g) || []).length,
+  nonAscii: [...s].filter((c) => c.charCodeAt(0) > 126).length,
+  upper: (s.match(/[A-Z]/g) || []).length,
+  lower: (s.match(/[a-z]/g) || []).length,
+  digits: (s.match(/[0-9]/g) || []).length,
+  symbols: (s.match(/[^A-Za-z0-9\s]/g) || []).length,
+});
+
+export function explainMismatch(given: string) {
+  const real = Netlify.env.get("ADMIN_PASSWORD") || "";
+  return { typed: shape(tidy(String(given ?? ""))), stored: shape(tidy(real)), storedRaw: shape(real) };
+}
 
 export function checkPassword(given: string): boolean {
   const real = Netlify.env.get("ADMIN_PASSWORD");
