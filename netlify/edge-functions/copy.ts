@@ -8,6 +8,7 @@ import type { Config, Context } from "@netlify/edge-functions";
 import { getStore } from "@netlify/blobs";
 import INDEX from "../generated/copy-index.js";
 import { applyCopy, hasEdits } from "../lib/apply-copy.js";
+import { SECURITY_HEADERS } from "../lib/security-headers.js";
 
 type Entry = [string, number, number, string, string];
 const index = INDEX as unknown as Record<string, Entry[]>;
@@ -47,7 +48,6 @@ const memo = new Map<string, string>();
 export default async (req: Request, context: Context) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.searchParams.has("original")) return; // ?original shows the untouched page
 
   const { values, version } = await published();
   let file = fileFor(url.pathname);
@@ -77,6 +77,7 @@ export default async (req: Request, context: Context) => {
   headers.delete("etag");
   headers.set("cache-control", "public, max-age=0, must-revalidate");
   headers.set("x-copy-version", String(version));
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) headers.set(k, v);
   return new Response(body, { status: res.status, headers });
 };
 

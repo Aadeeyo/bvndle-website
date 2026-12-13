@@ -33,11 +33,25 @@ tests/apply.test.mjs       replaces all copy with hostile text and checks validi
    (HTML-escaped / JS-escaped as needed). Changes are live within ~5 seconds.
 4. Safety: if a file changed since the index was built, stale edits are skipped
    rather than misplaced; if the edge function ever errors, Netlify serves the
-   original page. Add `?original` to any URL to see the page without edits.
+   original page.
 
 Keys come from the original text, so editing the HTML in `site/` later is safe:
 edits keep applying to text that still exists. If you change a piece of text in
 the code itself, its old edit stops applying (it shows as the new original in the editor).
+
+## Security
+
+- Comments are stripped from every deployed HTML, JS and CSS file at build time,
+  so internal notes in `site/` never reach visitors (the source keeps them).
+- Security headers on every page (`netlify.toml` and `netlify/lib/security-headers.js`,
+  keep the two in step): a Content Security Policy allowing only this site plus
+  Google Fonts, the Phosphor icon CSS on unpkg.com and the YouTube/Zoho embeds;
+  no framing (clickjacking); nosniff; strict referrer policy; HSTS.
+  If you add a new third-party script, font, image host or embed, add its host
+  to the policy or the browser will block it.
+- The list of original copy is only served to signed-in editors
+  (`/api/copy/manifest`), so text you've edited out isn't exposed.
+- Admin sign-in is rate-limited; sessions expire after 12 hours.
 
 ## Setup on Netlify
 

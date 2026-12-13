@@ -2,7 +2,7 @@
 import handler from "../netlify/edge-functions/copy.ts";
 import { state } from "./mock-blobs.js";
 import INDEX from "../netlify/generated/copy-index.js";
-const SITE = new URL("../site/", import.meta.url).pathname;
+const SITE = new URL("../dist/", import.meta.url).pathname;
 (globalThis as any).Netlify = { env: { get: () => undefined } };
 const ctx = (file: string, status = 200) => ({
   deploy: { id: "d1" },
@@ -36,8 +36,9 @@ assert(js.includes("'Almost! Keep \\'earning\\'.'"), "script string replaced + e
 new Function(js); // still valid JS
 assert(true, "script still parses");
 // ?original bypass
-r = await handler(new Request("https://x/for-you/?original"), ctx("for-you/index.html") as any);
-assert(r === undefined, "?original shows untouched page");
+r = await handler(new Request("https://x/for-you/?original"), ctx("for-you/index.html") as any) as Response;
+assert((await r.text()).includes(">Spend here</a>"), "?original no longer reveals the pre-edit page");
+assert(r.headers.get("content-security-policy")?.includes("frame-ancestors 'none'") && r.headers.get("x-frame-options") === "DENY", "edited pages carry security headers");
 // page without edits after edits elsewhere: returns origin response unchanged
 r = await handler(new Request("https://x/js/v4.js"), ctx("js/v4.js") as any) as any;
 assert(r === undefined, "file without edits is not touched");

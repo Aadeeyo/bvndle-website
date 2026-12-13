@@ -77,7 +77,7 @@ function setValue(key, text) {
 async function start() {
   $("#login").hidden = true; $("#app").hidden = false;
   if (!state.manifest) {
-    state.manifest = await (await fetch("/admin/copy-manifest.json", { cache: "no-cache" })).json();
+    state.manifest = await api("/api/copy/manifest");
     for (const g of state.manifest.groups) for (const it of g.items) { state.original.set(it.key, it.text); state.where.set(it.key, g); }
   }
   state.published = await api("/api/copy");

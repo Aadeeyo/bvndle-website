@@ -11,7 +11,7 @@ import { extractHtml, extractJs } from "../scripts/extract.mjs";
 const NASTY = `He said "hi" & it's \`${"$"}{x}\` <b>bold</b> \\ done\nline2`;
 let files = 0, edits = 0;
 for (const [file, entries] of Object.entries(INDEX)) {
-  const src = fs.readFileSync(new URL(`../site/${file}`, import.meta.url), "utf8");
+  const src = fs.readFileSync(new URL(`../dist/${file}`, import.meta.url), "utf8");
   const values = Object.fromEntries(entries.map((e) => [e[0], NASTY]));
   const { body, applied, skipped } = applyCopy(src, entries, values);
   assert.equal(skipped, 0, `${file}: skipped edits`);

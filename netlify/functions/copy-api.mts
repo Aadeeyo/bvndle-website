@@ -1,6 +1,7 @@
 // Copy API for the admin panel.
 //
 //   GET  /api/copy                    current published copy edits
+//   GET  /api/copy/manifest           every editable piece of copy (original text)
 //   PUT  /api/copy                    publish a new set of edits { baseVersion, values, note }
 //   GET  /api/copy/history            past versions (newest first)
 //   GET  /api/copy/history?version=N  the edits in one past version
@@ -12,6 +13,7 @@
 import type { Config } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { json, verify } from "../lib/auth.mts";
+import MANIFEST from "../generated/copy-manifest.js";
 
 type Published = { version: number; updatedAt: string; note: string; values: Record<string, string> };
 const EMPTY: Published = { version: 0, updatedAt: "", note: "", values: {} };
@@ -67,6 +69,7 @@ export default async (req: Request) => {
 
   try {
     if (route === "/api/copy" && req.method === "GET") return json((await current()).data);
+    if (route === "/api/copy/manifest" && req.method === "GET") return json(MANIFEST);
 
     if (route === "/api/copy" && req.method === "PUT") {
       const body = await req.json().catch(() => null);
@@ -103,5 +106,5 @@ export default async (req: Request) => {
 };
 
 export const config: Config = {
-  path: ["/api/copy", "/api/copy/history", "/api/copy/restore"],
+  path: ["/api/copy", "/api/copy/manifest", "/api/copy/history", "/api/copy/restore"],
 };
