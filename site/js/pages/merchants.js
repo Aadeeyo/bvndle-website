@@ -181,7 +181,7 @@
   const pad = $('[data-ws-pad]');
   if (pad) {
     const box = $('[data-ws-sheets]', pad), tearBtn = $('[data-ws-tear]', pad), skip = $('[data-ws-skip]', pad);
-    const DAY = 864e5, fest = new Date(2026, 11, 11), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    const DAY = 864e5, fest = new Date(2026, 11, 11) /* 2027 date not announced yet: no countdown, festival sheet only */, t0 = new Date(); t0.setHours(0, 0, 0, 0);
     const days = Math.round((fest - t0) / DAY);
     const W = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'], MO = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
     // sheets: today ... the 11th, then the festival sheet
@@ -190,7 +190,7 @@
     sheets.push({ fest: true });
     let i = 0, busy = false;
     const html = s => s.fest
-      ? `<span class="ws-sheet__w mono">FRI · SAT</span><b class="ws-sheet__n">11<span>&amp;</span>12</b><span class="ws-sheet__m mono">DECEMBER 2026</span><span class="ws-sheet__f">Festival days</span>`
+      ? `<span class="ws-sheet__w mono">LAGOS</span><b class="ws-sheet__n">2027</b><span class="ws-sheet__m mono">COMING SOON</span><span class="ws-sheet__f">Date to be announced</span>`
       : `<span class="ws-sheet__w mono">${s.w}</span><b class="ws-sheet__n">${s.n}</b><span class="ws-sheet__m mono">${s.m}</span><span class="ws-sheet__f">${s.f}</span>`;
     const render = () => {
       box.innerHTML = '';

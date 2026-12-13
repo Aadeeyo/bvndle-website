@@ -240,6 +240,7 @@
 .ws-sheet.is-pull { transition: none; }
 .ws-pad__ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px; transform: rotate(-3deg); }
 .ws-pad__ctl .linkbtn { min-height: 44px; }
+.ws-pad__ctl[hidden] { display: none; }
 
 /* ===================== 6. GET LISTED: SHUTTER ===================== */
 .ws-join { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); align-items: center; gap: clamp(40px, 6vw, 100px); padding: clamp(80px, 10vw, 140px) max(var(--gutter), calc((100vw - 1240px) / 2)); background: var(--purple-pale); }
