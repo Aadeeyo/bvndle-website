@@ -226,11 +226,16 @@ function refreshItem(el) {
   const tmp = document.createElement("div");
   tmp.innerHTML = itemHtml(it, !!state.query);
   const fresh = tmp.firstElementChild;
-  // keep the textarea (and its caret) while typing; replace everything else
+  // Update everything around the textarea in place. The textarea itself is
+  // never moved, so it keeps focus and the caret while the person types.
+  el.className = fresh.className;
   const ta = el.querySelector("textarea");
-  fresh.querySelector("textarea").replaceWith(ta);
-  el.replaceWith(fresh);
-  return fresh;
+  [...el.children].forEach((c) => { if (c !== ta) c.remove(); });
+  for (const c of [...fresh.children]) {
+    if (c.tagName === "TEXTAREA") continue;
+    if (c.classList.contains("item__meta")) el.insertBefore(c, ta); else el.appendChild(c);
+  }
+  return el;
 }
 
 $("#main").addEventListener("input", (e) => {
