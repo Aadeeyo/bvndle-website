@@ -11,6 +11,7 @@
 // Storage (Netlify Blobs, store "site-copy"):
 //   published          { version, updatedAt, note, by, values: { key: text } }
 //   history/00000012   a copy of each published version
+//   changelog          { upTo, entries }: the change log, ready to serve
 import type { Config } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { json, verify, type Session } from "../lib/auth.mts";
@@ -74,18 +75,54 @@ async function publish(values: Record<string, string>, note: string, baseVersion
     values,
   };
   const s = store();
-  const changed = diff(cur.values, values).length;
+  const changes = diff(cur.values, values);
+  const changed = changes.length;
   const meta = { metadata: { version: next.version, updatedAt: next.updatedAt, note: next.note, by: next.by, changed, count: Object.keys(values).length } };
   const res = etag
     ? await s.setJSON("published", next, { ...meta, onlyIfMatch: etag })
     : await s.setJSON("published", next, { ...meta, onlyIfNew: true });
   if (!res.modified) return json({ error: "conflict", current: (await current()).data }, 409);
-  await s.setJSON(hkey(next.version), next, meta);
-  // trim old history
-  const { blobs } = await s.list({ prefix: "history/" });
-  const old = blobs.map((b) => b.key).sort().slice(0, Math.max(0, blobs.length - HISTORY_KEEP));
-  await Promise.all(old.map((k) => s.delete(k)));
+  const entry: LogEntry = { version: next.version, updatedAt: next.updatedAt, note: next.note, by: next.by || "", changes };
+  await Promise.all([
+    s.setJSON(hkey(next.version), next, meta),
+    next.version > HISTORY_KEEP ? s.delete(hkey(next.version - HISTORY_KEEP)) : null, // trim old history
+    addToLog(entry).catch((err) => console.error("change log not updated", err)), // rebuilt on next read if this fails
+  ]);
   return json(next);
+}
+
+// ---------- change log ----------
+type LogEntry = { version: number; updatedAt: string; note: string; by: string; changes: ReturnType<typeof diff> };
+type Log = { upTo: number; entries: LogEntry[] };
+
+async function addToLog(entry: LogEntry) {
+  const s = store();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await s.getWithMetadata("changelog", { type: "json" });
+    const log = res?.data as Log | undefined;
+    if (!log || log.upTo !== entry.version - 1) return; // out of step: the next read rebuilds it
+    const next: Log = { upTo: entry.version, entries: [entry, ...log.entries].slice(0, CHANGE_VERSIONS) };
+    if ((await s.setJSON("changelog", next, { onlyIfMatch: res!.etag })).modified) return;
+  }
+}
+
+// Rebuild the log by comparing each saved version with the one before it.
+// Only needed once, or if a publish could not update the log.
+async function rebuildLog(upTo: number): Promise<Log> {
+  const s = store();
+  const keys = [];
+  for (let v = Math.max(1, upTo - CHANGE_VERSIONS); v <= upTo; v++) keys.push(hkey(v));
+  const versions = (await Promise.all(keys.map((k) => s.get(k, { type: "json" })))).filter(Boolean) as Published[];
+  const entries: LogEntry[] = [];
+  for (let i = versions.length - 1; i >= 0; i--) {
+    const v = versions[i];
+    const prev = versions[i - 1];
+    if (!prev && v.version !== 1) continue; // no earlier version left to compare with
+    entries.push({ version: v.version, updatedAt: v.updatedAt, note: v.note, by: v.by || "", changes: diff(prev?.values ?? {}, v.values) });
+  }
+  const log = { upTo, entries: entries.slice(0, CHANGE_VERSIONS) };
+  await s.setJSON("changelog", log).catch(() => {});
+  return log;
 }
 
 export default async (req: Request) => {
@@ -97,7 +134,13 @@ export default async (req: Request) => {
 
   try {
     if (route === "/api/copy" && req.method === "GET") return json((await current()).data);
-    if (route === "/api/copy/manifest" && req.method === "GET") return json(MANIFEST);
+    if (route === "/api/copy/manifest" && req.method === "GET") {
+      // Asked for by fingerprint: the browser may keep it (privately) for good,
+      // since a new fingerprint is used whenever the site's text changes.
+      const res = json(MANIFEST);
+      if (url.searchParams.get("id") === (MANIFEST as any).id) res.headers.set("cache-control", "private, max-age=31536000, immutable");
+      return res;
+    }
 
     if (route === "/api/copy" && req.method === "PUT") {
       const body = await req.json().catch(() => null);
@@ -120,26 +163,8 @@ export default async (req: Request) => {
     }
 
     if (route === "/api/copy/changes" && req.method === "GET") {
-      // Compare each saved version with the one before it. Works for versions
-      // published before the change log existed too.
-      const s = store();
-      const { blobs } = await s.list({ prefix: "history/" });
-      const keys = blobs.map((b) => b.key).sort().slice(-(CHANGE_VERSIONS + 1));
-      const versions = (await Promise.all(keys.map((k) => s.get(k, { type: "json" })))).filter(Boolean) as Published[];
-      const out = [];
-      for (let i = versions.length - 1; i >= 0; i--) {
-        const v = versions[i];
-        const prev = versions[i - 1];
-        if (!prev && v.version !== 1) continue; // no earlier version left to compare with
-        out.push({
-          version: v.version,
-          updatedAt: v.updatedAt,
-          note: v.note,
-          by: v.by || "",
-          changes: diff(prev?.values ?? {}, v.values),
-        });
-      }
-      return json(out);
+      const [log, { data: cur }] = await Promise.all([store().get("changelog", { type: "json" }) as Promise<Log | null>, current()]);
+      return json((log && log.upTo === cur.version ? log : await rebuildLog(cur.version)).entries);
     }
 
     if (route === "/api/copy/restore" && req.method === "POST") {

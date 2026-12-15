@@ -3,6 +3,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const TOKEN_KEY = "bvndle-copy-token";
 const USER_KEY = "bvndle-copy-user";
+const MANIFEST_ID = "__MANIFEST_ID__"; // filled in at build time
 
 const state = {
   token: sessionStorage.getItem(TOKEN_KEY),
@@ -110,13 +111,21 @@ function setValue(key, text) {
 }
 
 async function start() {
-  if (!state.me) state.me = await api("/api/me");
+  // Load everything at once rather than one after another. The copy list is
+  // cached by the browser until the site's text changes.
+  const [me, manifest, published] = await Promise.all([
+    state.me || api("/api/me"),
+    state.manifest || api(`/api/copy/manifest?id=${MANIFEST_ID}`),
+    api("/api/copy").catch((e) => e),
+  ]);
+  state.me = me;
   if (state.me.mustChange) { signOut("Sign in with your temporary password to choose your own."); return; }
+  if (published instanceof Error) throw published;
   if (!state.manifest) {
-    state.manifest = await api("/api/copy/manifest");
+    state.manifest = manifest;
     for (const g of state.manifest.groups) for (const it of g.items) { state.original.set(it.key, it.text); state.where.set(it.key, g); }
   }
-  state.published = await api("/api/copy");
+  state.published = published;
   state.draft = { ...state.published.values };
   const fromHash = decodeURIComponent(location.hash.slice(1));
   if (state.manifest.groups.some((g) => g.id === fromHash)) state.group = fromHash;
