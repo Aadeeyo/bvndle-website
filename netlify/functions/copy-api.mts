@@ -7,11 +7,18 @@
 //   GET  /api/copy/history?version=N  the edits in one past version
 //   POST /api/copy/restore            publish a past version again { version, baseVersion }
 //   GET  /api/copy/changes            change log: every piece of copy changed, when and by whom
+//   GET  /api/copy/draft              your unpublished draft (or null)
+//   PUT  /api/copy/draft              save your draft { baseVersion, changes: { key: text | null } }
+//   DELETE /api/copy/draft            throw your draft away
+//   GET  /api/copy/drafts             everyone's drafts, with what they change
+//   DELETE /api/copy/drafts/:username throw someone's draft away (owners only)
 //
 // Storage (Netlify Blobs, store "site-copy"):
 //   published          { version, updatedAt, note, by, values: { key: text } }
 //   history/00000012   a copy of each published version
 //   changelog          { upTo, entries }: the change log, ready to serve
+//   drafts/<username>  { baseVersion, updatedAt, name, changes }: unpublished edits,
+//                      saved as people type. null means "back to the original".
 import type { Config } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { json, verify, type Session } from "../lib/auth.mts";
@@ -63,6 +70,31 @@ function diff(prev: Record<string, string>, next: Record<string, string>) {
   return out;
 }
 
+// ---------- drafts ----------
+type Draft = { baseVersion: number; updatedAt: string; name: string; username: string; changes: Record<string, string | null> };
+const dkey = (u: string) => `drafts/${u}`;
+
+function cleanChanges(input: unknown): Record<string, string | null> | null {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const out: Record<string, string | null> = {};
+  const entries = Object.entries(input as Record<string, unknown>);
+  if (entries.length > 20000) return null;
+  for (const [k, v] of entries) {
+    if (k.length > 400 || (v !== null && (typeof v !== "string" || v.length > 10000))) return null;
+    out[k] = v as string | null;
+  }
+  return out;
+}
+
+// A draft as a list of before/after changes against what is live now.
+function describeDraft(d: Draft, live: Record<string, string>) {
+  const changes = Object.entries(d.changes).map(([key, to]) => {
+    const o = ORIGINAL.get(key);
+    return { key, page: o?.page ?? "Removed from the site", group: o?.group ?? "", from: live[key] ?? o?.text ?? "", to: to ?? o?.text ?? "" };
+  }).filter((c) => c.from !== c.to);
+  return { username: d.username, name: d.name, updatedAt: d.updatedAt, baseVersion: d.baseVersion, changes };
+}
+
 async function publish(values: Record<string, string>, note: string, baseVersion: number, session: Session) {
   const { data: cur, etag } = await current();
   if (cur.version !== baseVersion) return json({ error: "conflict", current: cur }, 409);
@@ -87,6 +119,7 @@ async function publish(values: Record<string, string>, note: string, baseVersion
     s.setJSON(hkey(next.version), next, meta),
     next.version > HISTORY_KEEP ? s.delete(hkey(next.version - HISTORY_KEEP)) : null, // trim old history
     addToLog(entry).catch((err) => console.error("change log not updated", err)), // rebuilt on next read if this fails
+    s.delete(dkey(session.username)).catch(() => {}), // published, so the draft is done
   ]);
   return json(next);
 }
@@ -167,6 +200,37 @@ export default async (req: Request) => {
       return json((log && log.upTo === cur.version ? log : await rebuildLog(cur.version)).entries);
     }
 
+    if (route === "/api/copy/draft") {
+      const s = store();
+      if (req.method === "GET") return json((await s.get(dkey(session.username), { type: "json" })) ?? null);
+      if (req.method === "DELETE") { await s.delete(dkey(session.username)); return json({ ok: true }); }
+      if (req.method === "PUT") {
+        const body = await req.json().catch(() => null);
+        const changes = cleanChanges(body?.changes);
+        if (!changes || typeof body?.baseVersion !== "number") return json({ error: "Bad request" }, 400);
+        if (!Object.keys(changes).length) { await s.delete(dkey(session.username)); return json(null); }
+        const draft: Draft = { baseVersion: body.baseVersion, updatedAt: new Date().toISOString(), name: session.name, username: session.username, changes };
+        await s.setJSON(dkey(session.username), draft);
+        return json({ updatedAt: draft.updatedAt });
+      }
+    }
+
+    if (route === "/api/copy/drafts" && req.method === "GET") {
+      const s = store();
+      const [{ blobs }, { data: cur }] = await Promise.all([s.list({ prefix: "drafts/" }), current()]);
+      const drafts = (await Promise.all(blobs.map((b) => s.get(b.key, { type: "json" })))).filter(Boolean) as Draft[];
+      return json(drafts.map((d) => describeDraft(d, cur.values)).filter((d) => d.changes.length)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+    }
+
+    const dm = route.match(/^\/api\/copy\/drafts\/([^/]+)$/);
+    if (dm && req.method === "DELETE") {
+      const u = decodeURIComponent(dm[1]).toLowerCase();
+      if (u !== session.username && session.role !== "owner") return json({ error: "Only owners can discard someone else's draft." }, 403);
+      await store().delete(dkey(u));
+      return json({ ok: true });
+    }
+
     if (route === "/api/copy/restore" && req.method === "POST") {
       const body = await req.json().catch(() => null);
       if (typeof body?.version !== "number" || typeof body?.baseVersion !== "number") return json({ error: "Bad request" }, 400);
@@ -182,5 +246,8 @@ export default async (req: Request) => {
 };
 
 export const config: Config = {
-  path: ["/api/copy", "/api/copy/manifest", "/api/copy/history", "/api/copy/restore", "/api/copy/changes"],
+  path: [
+    "/api/copy", "/api/copy/manifest", "/api/copy/history", "/api/copy/restore", "/api/copy/changes",
+    "/api/copy/draft", "/api/copy/drafts", "/api/copy/drafts/:username",
+  ],
 };

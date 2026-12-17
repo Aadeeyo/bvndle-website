@@ -25,7 +25,12 @@ async function api(path, opts = {}) {
     headers: { "content-type": "application/json", authorization: `Bearer ${state.token}`, ...(opts.headers || {}) },
   });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && path !== "/api/login") { signOut("Your session ended. Please sign in again."); throw new Error("signed out"); }
+  if (res.status === 401 && path !== "/api/login") {
+    signOut(state.manifest && dirtyCount()
+      ? "Your session ended. Sign in again: your unpublished changes are saved as a draft and will come back."
+      : "Your session ended. Please sign in again.");
+    throw new Error("signed out");
+  }
   if (!res.ok) { const e = new Error(data.error || `Request failed (${res.status})`); e.status = res.status; e.data = data; throw e; }
   return data;
 }
@@ -90,8 +95,8 @@ $("#setpw-form").addEventListener("submit", async (e) => {
   } catch (err) { if (err.message !== "signed out") $("#setpw-err").textContent = err.message; }
   finally { btn.disabled = false; }
 });
-$("#btn-logout").addEventListener("click", () => {
-  if (dirtyCount() && !confirm("You have unpublished changes. Sign out and lose them?")) return;
+$("#btn-logout").addEventListener("click", async () => {
+  if (state.manifest && dirtyCount()) await saveDraftNow(); // keep them as a draft for next time
   signOut("");
 });
 
@@ -113,10 +118,11 @@ function setValue(key, text) {
 async function start() {
   // Load everything at once rather than one after another. The copy list is
   // cached by the browser until the site's text changes.
-  const [me, manifest, published] = await Promise.all([
+  const [me, manifest, published, serverDraft] = await Promise.all([
     state.me || api("/api/me"),
     state.manifest || api(`/api/copy/manifest?id=${MANIFEST_ID}`),
     api("/api/copy").catch((e) => e),
+    api("/api/copy/draft").catch(() => null),
   ]);
   state.me = me;
   if (state.me.mustChange) { signOut("Sign in with your temporary password to choose your own."); return; }
@@ -127,6 +133,7 @@ async function start() {
   }
   state.published = published;
   state.draft = { ...state.published.values };
+  restoreDraft(serverDraft);
   const fromHash = decodeURIComponent(location.hash.slice(1));
   if (state.manifest.groups.some((g) => g.id === fromHash)) state.group = fromHash;
   $("#login").hidden = true; $("#app").hidden = false;
@@ -150,7 +157,8 @@ function renderBar() {
   const n = dirtyCount();
   const p = state.published;
   const live = p.version ? `Live: version ${p.version}, published ${ago(p.updatedAt)} · ${Object.keys(p.values).length} edited` : "No edits published yet";
-  $("#status").innerHTML = esc(live) + (n ? ` · <b>${n} unpublished change${n > 1 ? "s" : ""}</b>` : "");
+  const ds = { saving: "saving draft…", saved: "draft saved", local: "draft kept in this browser (couldn't reach the server, will retry)" }[draftStatus];
+  $("#status").innerHTML = esc(live) + (n ? ` · <b>${n} unpublished change${n > 1 ? "s" : ""}</b>${ds ? ` <span class="bar__draft">(${esc(ds)})</span>` : ""}` : "");
   $("#btn-publish").disabled = !n;
   $("#btn-discard").disabled = !n;
   $("#btn-publish").textContent = n ? `Publish ${n}` : "Publish";
@@ -252,7 +260,7 @@ $("#main").addEventListener("input", (e) => {
   const el = ta.closest(".item");
   setValue(el.dataset.k, ta.value);
   autosize(ta);
-  refreshItem(el); renderBar(); renderGroups();
+  refreshItem(el); renderBar(); renderGroups(); draftChanged();
 });
 $("#main").addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"); if (!b) return;
@@ -261,7 +269,7 @@ $("#main").addEventListener("click", (e) => {
   if (b.dataset.act === "original") delete state.draft[key];
   if (b.dataset.act === "undo") { if (key in state.published.values) state.draft[key] = state.published.values[key]; else delete state.draft[key]; }
   const ta = el.querySelector("textarea"); ta.value = current(key); autosize(ta);
-  refreshItem(el); renderBar(); renderGroups();
+  refreshItem(el); renderBar(); renderGroups(); draftChanged();
 });
 
 let searchT;
@@ -272,8 +280,8 @@ $("#search").addEventListener("input", (e) => {
 
 // ---------- publish ----------
 $("#btn-discard").addEventListener("click", () => {
-  if (!confirm(`Discard ${dirtyCount()} unpublished change(s)?`)) return;
-  state.draft = { ...state.published.values }; renderAll();
+  if (!confirm(`Discard ${dirtyCount()} unpublished change(s)? Your draft will be deleted.`)) return;
+  state.draft = { ...state.published.values }; renderAll(); draftChanged(true);
 });
 
 $("#btn-publish").addEventListener("click", () => {
@@ -285,12 +293,14 @@ $("#btn-publish").addEventListener("click", () => {
 $("#publish").addEventListener("close", async () => {
   if ($("#publish").returnValue !== "ok") return;
   const btn = $("#btn-publish"); btn.disabled = true; btn.textContent = "Publishing…";
+  clearTimeout(saveT); // the publish replaces the draft; don't save it again afterwards
   try {
     state.published = await api("/api/copy", {
       method: "PUT",
       body: JSON.stringify({ baseVersion: state.published.version, values: state.draft, note: $("#pub-note").value }),
     });
     state.draft = { ...state.published.values };
+    clearDraft(false); // the server deletes it as part of the publish
     toast(`Published version ${state.published.version}. It's live within a few seconds.`);
     loadChanges().then(renderMain).catch(() => {});
   } catch (err) {
@@ -302,9 +312,127 @@ $("#publish").addEventListener("close", async () => {
       const merged = { ...state.published.values };
       for (const k of new Set([...Object.keys(mine), ...Object.keys(base)])) if (mine[k] !== base[k]) { if (k in mine) merged[k] = mine[k]; else delete merged[k]; }
       state.draft = merged;
-    } else if (err.message !== "signed out") toast(err.message, true);
+      draftChanged();
+    } else if (err.message !== "signed out") { toast(err.message, true); draftChanged(); }
   }
   renderAll();
+});
+
+// ---------- drafts ----------
+// Unpublished edits are saved as a draft as you type: straight away in this
+// browser, and on the server a moment later. If a session ends, or the browser
+// closes, signing in again brings the draft back. Drafts are stored as changes
+// against the live copy (null = back to the original), so they still apply if
+// someone else publishes in the meantime.
+let saveT = null, draftStatus = "", retryT = null;
+const localKey = () => `bvndle-draft:${state.me?.username}`;
+function draftChanges() {
+  const out = {};
+  for (const k of dirtyKeys()) out[k] = k in state.draft ? state.draft[k] : null;
+  return out;
+}
+function setDraftStatus(s) { draftStatus = s; renderBar(); }
+function draftChanged(now = false) {
+  if (!state.me) return;
+  const changes = draftChanges();
+  const empty = !Object.keys(changes).length;
+  try {
+    if (empty) localStorage.removeItem(localKey());
+    else localStorage.setItem(localKey(), JSON.stringify({ baseVersion: state.published.version, updatedAt: new Date().toISOString(), changes }));
+  } catch { /* storage full or blocked: the server copy still works */ }
+  draftStatus = empty ? "" : "saving";
+  clearTimeout(saveT); saveT = setTimeout(saveDraftNow, now ? 0 : 1200);
+}
+async function saveDraftNow() {
+  clearTimeout(saveT); saveT = null; clearTimeout(retryT);
+  if (!state.token || !state.me) return;
+  const changes = draftChanges();
+  try {
+    await api("/api/copy/draft", { method: "PUT", body: JSON.stringify({ baseVersion: state.published.version, changes }) });
+    setDraftStatus(Object.keys(changes).length ? "saved" : "");
+  } catch (err) {
+    if (err.message === "signed out") return;
+    setDraftStatus("local");
+    retryT = setTimeout(saveDraftNow, 15000);
+  }
+}
+function clearDraft(server = true) {
+  clearTimeout(saveT); saveT = null; clearTimeout(retryT);
+  try { localStorage.removeItem(localKey()); } catch {}
+  draftStatus = "";
+  if (server) api("/api/copy/draft", { method: "DELETE" }).catch(() => {});
+}
+function applyDraft(d) {
+  state.draft = { ...state.published.values };
+  for (const [k, v] of Object.entries(d.changes || {})) {
+    if (!state.original.has(k)) continue; // that text is no longer on the site
+    if (v === null) delete state.draft[k]; else state.draft[k] = v;
+  }
+}
+// Pick the newest of the server draft and the copy kept in this browser.
+function restoreDraft(serverDraft) {
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem(localKey()) || "null"); } catch {}
+  const has = (d) => d && d.changes && Object.keys(d.changes).length;
+  const pick = [serverDraft, local].filter(has).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
+  if (!pick) return;
+  applyDraft(pick);
+  const n = dirtyCount();
+  if (!n) { clearDraft(); return; }
+  const moved = pick.baseVersion !== state.published.version ? " The live site has changed since, so check them before publishing." : "";
+  setTimeout(() => toast(`Restored your draft: ${n} unpublished change${n > 1 ? "s" : ""} from ${ago(pick.updatedAt)}.${moved}`), 300);
+  if (pick === local && (!has(serverDraft) || serverDraft.updatedAt !== local.updatedAt)) draftChanged(true); // send the newer browser copy up
+  else draftStatus = "saved";
+}
+
+let drafts = [];
+function renderDrafts() {
+  const list = $("#drafts-list");
+  list.innerHTML = drafts.length ? drafts.map((d) => {
+    const mine = d.username === state.me.username;
+    const canDiscard = mine || state.me.role === "owner";
+    return `<section class="chg__pub" data-u="${esc(d.username)}">
+      <div class="chg__head"><b>${esc(mine ? "Your draft" : d.name)}</b><span>saved ${esc(ago(d.updatedAt))}</span>
+        <small>${d.changes.length} change${d.changes.length === 1 ? "" : "s"} not published yet</small></div>
+      ${d.changes.map((c) => `<div class="chg__row">
+        <span class="tag tag--where">${esc(c.page)}</span>
+        <span class="chg__from">${esc(c.from) || "<i>(empty)</i>"}</span>
+        <span class="chg__to">${esc(c.to) || "<i>(empty)</i>"}</span>
+        ${mine && c.group ? `<button type="button" class="chg__open" data-key="${esc(c.key)}">Edit this copy</button>` : ""}
+      </div>`).join("")}
+      <div class="sheet__actions">
+        ${canDiscard ? `<button class="btn btn--ghost btn--danger" type="button" data-draft="discard">Discard draft</button>` : ""}
+        ${mine ? `<button class="btn btn--pink" type="button" data-draft="publish">Publish ${d.changes.length}</button>` : ""}
+      </div>
+    </section>`;
+  }).join("") : '<p class="empty">No drafts. Edits you haven\'t published yet show up here.</p>';
+}
+async function openDrafts() {
+  $("#drafts-list").innerHTML = '<p class="empty">Loading…</p>';
+  $("#drafts").showModal();
+  try {
+    if (saveT) await saveDraftNow(); // so "your draft" is up to date
+    drafts = await api("/api/copy/drafts");
+    renderDrafts();
+  } catch (err) { if (err.message !== "signed out") $("#drafts-list").innerHTML = `<p class="empty">${esc(err.message)}</p>`; }
+}
+$("#btn-drafts").addEventListener("click", openDrafts);
+$("#drafts-list").addEventListener("click", async (e) => {
+  const open = e.target.closest("[data-key]");
+  if (open) { $("#drafts").close(); jumpTo(open.dataset.key); return; }
+  const b = e.target.closest("[data-draft]"); if (!b) return;
+  const sec = b.closest("[data-u]"), u = sec.dataset.u, d = drafts.find((x) => x.username === u);
+  const mine = u === state.me.username;
+  if (b.dataset.draft === "publish") { $("#drafts").close(); $("#btn-publish").click(); return; }
+  if (b.dataset.draft === "discard") {
+    if (!confirm(mine ? "Discard your draft? Your unpublished changes will be lost." : `Discard ${d.name}'s draft? Their unpublished changes will be lost.`)) return;
+    try {
+      await api(`/api/copy/drafts/${encodeURIComponent(u)}`, { method: "DELETE" });
+      if (mine) { state.draft = { ...state.published.values }; clearDraft(false); renderAll(); }
+      drafts = drafts.filter((x) => x.username !== u); renderDrafts();
+      toast(mine ? "Draft discarded." : `${d.name}'s draft was discarded.`);
+    } catch (err) { if (err.message !== "signed out") toast(err.message, true); }
+  }
 });
 
 // ---------- history ----------
@@ -329,6 +457,7 @@ $("#hist-list").addEventListener("click", async (e) => {
   try {
     state.published = await api("/api/copy/restore", { method: "POST", body: JSON.stringify({ version: v, baseVersion: state.published.version }) });
     state.draft = { ...state.published.values };
+    clearDraft(false);
     $("#history").close(); renderAll();
     toast(`Restored version ${v} as version ${state.published.version}.`);
     loadChanges().then(renderMain).catch(() => {});
@@ -483,16 +612,29 @@ let chgT;
 $("#chg-filter").addEventListener("input", () => { clearTimeout(chgT); chgT = setTimeout(() => changeLog && renderChanges(), 120); });
 $("#chg-list").addEventListener("click", (e) => {
   const b = e.target.closest("[data-key]"); if (!b) return;
-  const g = state.where.get(b.dataset.key); if (!g) return;
   $("#changes").close();
+  jumpTo(b.dataset.key);
+});
+function jumpTo(key) {
+  const g = state.where.get(key); if (!g) return;
   state.group = g.id; state.query = ""; $("#search").value = "";
   history.replaceState(null, "", "#" + encodeURIComponent(g.id));
   renderGroups(); renderMain();
-  const el = [...document.querySelectorAll(".item")].find((x) => x.dataset.k === b.dataset.key);
+  const el = [...document.querySelectorAll(".item")].find((x) => x.dataset.k === key);
   if (el) { el.scrollIntoView({ block: "center" }); el.querySelector("textarea").focus({ preventScroll: true }); }
-});
+}
 
-window.addEventListener("beforeunload", (e) => { if (state.manifest && dirtyCount()) { e.preventDefault(); e.returnValue = ""; } });
+// Leaving with a save still waiting: send it anyway (keepalive lets it finish
+// after the page closes). The copy kept in this browser is there regardless.
+window.addEventListener("pagehide", () => {
+  if (!saveT || !state.token || !state.me) return;
+  clearTimeout(saveT); saveT = null;
+  fetch("/api/copy/draft", {
+    method: "PUT", keepalive: true,
+    headers: { "content-type": "application/json", authorization: `Bearer ${state.token}` },
+    body: JSON.stringify({ baseVersion: state.published.version, changes: draftChanges() }),
+  });
+});
 
 // ---------- boot ----------
 if (state.token) start().catch((err) => { if (err.message !== "signed out") showLogin(err.message); });

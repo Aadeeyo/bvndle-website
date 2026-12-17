@@ -34,6 +34,11 @@ tests/apply.test.mjs       replaces all copy with hostile text and checks validi
    **Changes** lists every piece of copy that changed (old text → new text),
    when, and by whom, for the last 50 publishes. Each item in the editor also
    shows when it was last changed and by whom.
+   Unpublished edits are saved as a **draft** as you type (in the browser at
+   once, on the server a moment later). If a session ends or the browser
+   closes, signing in again brings the draft back. **Drafts** lists everyone's
+   unpublished drafts; you can publish or discard your own, and owners can
+   discard anyone's.
 3. The `copy` edge function serves each page untouched unless it has edits; if
    it does, it splices the new text into the exact spot recorded at build time
    (HTML-escaped / JS-escaped as needed). Changes are live within ~5 seconds.

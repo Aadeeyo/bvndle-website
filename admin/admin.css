@@ -37,6 +37,7 @@ h1, h2, h3, p { margin: 0; }
 .bar__title { font-weight: 600; padding-left: 10px; margin-left: 4px; border-left: 1px solid var(--line); }
 .bar__status { color: var(--ink-3); font-size: 13px; margin-left: 10px; }
 .bar__status b { color: var(--pink-deep); font-weight: 600; }
+.bar__draft { color: var(--ink-3); }
 .bar__grow { flex: 1; }
 
 .side { grid-area: side; overflow: auto; background: #fff; border-right: 1px solid var(--line); padding: 14px 10px 40px; }
@@ -128,6 +129,8 @@ h1, h2, h3, p { margin: 0; }
 .chg__to { color: var(--ink); }
 .chg__from, .chg__to { overflow-wrap: anywhere; white-space: pre-wrap; }
 .chg__row .tag { justify-self: start; }
+.chg__pub .sheet__actions { margin-top: 10px; }
+.chg__pub .btn--danger { color: var(--pink-deep); }
 .chg__open { justify-self: start; border: 0; background: none; padding: 0; color: var(--purple); font: 600 12px var(--sans); cursor: pointer; }
 
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, calc(100% + 40px)); visibility: hidden; padding: 10px 16px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 500; transition: transform .25s, visibility 0s .25s; z-index: 10; max-width: calc(100% - 32px); }

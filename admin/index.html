@@ -46,6 +46,7 @@
     <span class="bar__title">Copy editor</span>
     <span class="bar__status" id="status"></span>
     <span class="bar__grow"></span>
+    <button class="btn btn--ghost" id="btn-drafts" type="button">Drafts</button>
     <button class="btn btn--ghost" id="btn-changes" type="button">Changes</button>
     <button class="btn btn--ghost" id="btn-history" type="button">History</button>
     <button class="btn btn--ghost" id="btn-discard" type="button" disabled>Discard changes</button>
@@ -73,6 +74,16 @@
   </form>
   <p class="sheet__note">Every publish is saved. Restoring publishes that version again as a new version.</p>
   <ol class="hist" id="hist-list"></ol>
+</dialog>
+
+<!-- drafts -->
+<dialog class="sheet sheet--wide" id="drafts">
+  <form method="dialog" class="sheet__head">
+    <h2>Drafts</h2>
+    <button class="btn btn--ghost btn--icon" value="close" aria-label="Close">✕</button>
+  </form>
+  <p class="sheet__note">Unpublished changes are saved here as you type, so nothing is lost if your session ends or the browser closes. Sign in again and your draft comes back.</p>
+  <div class="chg" id="drafts-list"></div>
 </dialog>
 
 <!-- change log -->
